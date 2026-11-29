@@ -5,6 +5,7 @@ import { fail, ok } from '@/types/api'
 import { ambilPegawaiDariUserId } from '@/lib/pegawai'
 import { dalamRadius } from '@/lib/geo'
 import {
+  METODE_DARING,
   METODE_GPS,
   METODE_WIFI,
   ambilPengaturanAbsensi,
@@ -12,6 +13,7 @@ import {
   pengaturanEfektif,
   statusByJamMasuk,
   tanggalHariIniWib,
+  type MetodeAbsen,
 } from '@/lib/absensi'
 import { jamKerjaUntuk, muatKonteksJadwal } from '@/lib/jadwal'
 import { pengajuanDisetujuiPadaTanggal } from '@/lib/pengajuan'
@@ -46,7 +48,19 @@ export async function POST(req: NextRequest) {
     }
 
     const body = (await req.json().catch(() => ({}))) as BodyAbsen
-    const metode = body.metode === METODE_WIFI ? METODE_WIFI : METODE_GPS
+    const metode: MetodeAbsen =
+      body.metode === METODE_WIFI
+        ? METODE_WIFI
+        : body.metode === METODE_DARING
+          ? METODE_DARING
+          : METODE_GPS
+
+    if (metode === METODE_DARING && !pegawai.absenDaring) {
+      return Response.json(
+        fail('Absen daring hanya untuk pegawai yang ditandai admin. Hubungi admin ma\'had.'),
+        { status: 403 },
+      )
+    }
     const global = await ambilPengaturanAbsensi()
     const now = new Date()
     const tanggal = tanggalHariIniWib(now)
@@ -104,7 +118,7 @@ export async function POST(req: NextRequest) {
       latitude = lat
       longitude = lon
       jarak = hasil.jarak
-    } else {
+    } else if (metode === METODE_WIFI) {
       // IP yang dipakai adalah IP yang dilihat server (dari proxy di depan
       // aplikasi), bukan nilai yang dikirim browser, supaya absen Wi-Fi
       // tidak bisa dipalsukan hanya dengan mengirim body `ip`.
@@ -130,6 +144,14 @@ export async function POST(req: NextRequest) {
       // tandai agar admin bisa mengauditnya.
       if (ipInfo.dariKlien) {
         catatanIp = 'IP dibaca dari perangkat (server tidak menerima IP klien dari proxy)'
+      }
+    } else {
+      const ipInfo = ipEfektif(req, body.ip)
+      ip = ipInfo.ip
+      catatanIp = 'Absen daring (online), tanpa pengecekan lokasi'
+      if (ipInfo.dariKlien) {
+        catatanIp =
+          'Absen daring (online), tanpa pengecekan lokasi. IP dibaca dari perangkat (server tidak menerima IP klien dari proxy)'
       }
     }
 
@@ -221,6 +243,7 @@ export async function GET(req: NextRequest) {
           sumberJamKerja: jamKerja.sumber,
           namaShift: jamKerja.namaShift,
         },
+        absenDaring: pegawai.absenDaring,
         absensi: rows.map((r) => ({
           id: r.id,
           tanggal: r.tanggal.toISOString().slice(0, 10),

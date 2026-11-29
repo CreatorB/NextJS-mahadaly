@@ -82,6 +82,7 @@ export default async function AbsenPage() {
       hariIni={hariIniRow ? keBaris(hariIniRow) : null}
       riwayat={rows.map(keBaris)}
       pengajuan={daftarPengajuan.map(kePengajuan)}
+      absenDaring={pegawai.absenDaring}
     />
   )
 }

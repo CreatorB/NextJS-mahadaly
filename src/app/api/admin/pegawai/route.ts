@@ -65,6 +65,7 @@ export async function GET(req: NextRequest) {
           jamPulang: p.jamPulang,
           toleransiMenit: p.toleransiMenit,
           isActive: p.isActive,
+          absenDaring: p.absenDaring,
           akun: p.user
             ? {
                 id: p.user.id,
@@ -111,6 +112,7 @@ export async function POST(req: NextRequest) {
     jamMasuk: body.jamMasuk as string,
     jamPulang: body.jamPulang as string,
     toleransiMenit: body.toleransiMenit as number,
+    absenDaring: Boolean(body.absenDaring),
   })
 
   if (!data.noHp && !data.email) {

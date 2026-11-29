@@ -92,6 +92,7 @@ model Pegawai {
   jamPulang        String?   @map("jam_pulang")
   toleransiMenit   Int?      @map("toleransi_menit")
   isActive         Boolean   @default(true) @map("is_active")
+  absenDaring      Boolean   @default(false) @map("absen_daring")
   absensi          AbsensiKerja[]
   pengajuan        Pengajuan[]
   jadwalShift      JadwalShift[]

@@ -46,6 +46,8 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
         ? (body.toleransiMenit as number)
         : pegawai.toleransiMenit,
     isActive: body.isActive === undefined ? pegawai.isActive : Boolean(body.isActive),
+    absenDaring:
+      body.absenDaring === undefined ? pegawai.absenDaring : Boolean(body.absenDaring),
   })
 
   if (!data.nama || data.nama.length < 3) {
@@ -83,6 +85,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
       jamPulang: data.jamPulang,
       toleransiMenit: data.toleransiMenit,
       isActive: data.isActive,
+      absenDaring: data.absenDaring,
     },
   })
 

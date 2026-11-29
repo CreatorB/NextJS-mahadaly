@@ -32,6 +32,7 @@ export interface DataPegawaiInput {
   jamPulang?: string | null
   toleransiMenit?: number | null
   isActive?: boolean
+  absenDaring?: boolean
 }
 
 /** Ambil data pegawai berdasarkan id akun `users`. */
@@ -96,5 +97,6 @@ export function bersihkanDataPegawai(data: DataPegawaiInput) {
     jamPulang: jam(data.jamPulang),
     toleransiMenit: toleransi,
     isActive: data.isActive ?? true,
+    absenDaring: data.absenDaring ?? false,
   }
 }

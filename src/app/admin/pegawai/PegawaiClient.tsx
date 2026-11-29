@@ -35,6 +35,7 @@ export interface BarisPegawai {
   jamPulang: string | null
   toleransiMenit: number | null
   isActive: boolean
+  absenDaring: boolean
   akun: { id: number; email: string; isActive: boolean; passwordSudahDiubah: boolean } | null
   absensi30Hari: { hadir: number; telat: number; total: number }
 }
@@ -56,6 +57,7 @@ const KOSONG = {
   jamMasuk: '',
   jamPulang: '',
   toleransiMenit: '',
+  absenDaring: false,
 }
 
 export function PegawaiClient({ data }: { data: BarisPegawai[] }) {
@@ -124,6 +126,7 @@ export function PegawaiClient({ data }: { data: BarisPegawai[] }) {
       jamMasuk: p.jamMasuk ? p.jamMasuk.slice(0, 5) : '',
       jamPulang: p.jamPulang ? p.jamPulang.slice(0, 5) : '',
       toleransiMenit: p.toleransiMenit != null ? String(p.toleransiMenit) : '',
+      absenDaring: p.absenDaring,
     })
     setEditId(p.id)
     setFormOpen(true)
@@ -415,7 +418,14 @@ export function PegawaiClient({ data }: { data: BarisPegawai[] }) {
                 </td>
                 <td className="px-3 py-2 text-gray-500">{p.kode ?? '-'}</td>
                 <td className="px-3 py-2 font-medium text-gray-900">{p.nama}</td>
-                <td className="px-3 py-2 text-gray-600">{p.jabatan ?? '-'}</td>
+                <td className="px-3 py-2 text-gray-600">
+                  {p.jabatan ?? '-'}
+                  {p.absenDaring && (
+                    <span className="mt-1 block w-fit rounded-full bg-brand-surface px-2 py-0.5 text-xs font-medium text-brand-primary">
+                      daring
+                    </span>
+                  )}
+                </td>
                 <td className="px-3 py-2 text-gray-600">{p.noHp ?? '-'}</td>
                 <td className="px-3 py-2 text-gray-600">{p.email ?? '-'}</td>
                 <td className="px-3 py-2 text-gray-600">
@@ -630,6 +640,21 @@ export function PegawaiClient({ data }: { data: BarisPegawai[] }) {
                   value={form.toleransiMenit}
                   onChange={set('toleransiMenit')}
                 />
+              </div>
+              <div className="flex flex-col gap-1 sm:col-span-2">
+                <label className="flex items-center gap-2 text-sm font-medium text-gray-700">
+                  <input
+                    id="f-daring"
+                    type="checkbox"
+                    className="h-4 w-4 rounded border-gray-300"
+                    checked={form.absenDaring}
+                    onChange={(e) => setForm((f) => ({ ...f, absenDaring: e.target.checked }))}
+                  />
+                  Boleh absen daring (online)
+                </label>
+                <p className="text-xs text-gray-500">
+                  Menambahkan metode Daring untuk pegawai ini. Saat absen daring, lokasi tidak dicek.
+                </p>
               </div>
             </div>
 

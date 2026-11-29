@@ -58,11 +58,34 @@ export async function POST(req: NextRequest) {
   return Response.json(ok({ id: saved.id }, 'Pengaturan PSB KIAS tersimpan'))
 }
 
-/** Ubah status kelas: { programId, statusPsb } */
+/** Ubah status dan jadwal kelas: { programId, statusPsb, hariBelajar, ... } */
 export async function PATCH(req: NextRequest) {
   if (!(await requireAdminApi(req))) return Response.json(fail('Unauthorized'), { status: 401 })
-  const body = z.object({ programId: z.coerce.number().int(), statusPsb: z.enum(['Buka', 'Tutup']) }).safeParse(await req.json())
+  const body = z
+    .object({
+      programId: z.coerce.number().int(),
+      statusPsb: z.enum(['Buka', 'Tutup']).optional(),
+      hariBelajar: z.string().trim().max(191).optional().nullable(),
+      waktuBelajar: z.string().trim().max(191).optional().nullable(),
+      tempatBelajar: z.string().trim().max(191).optional().nullable(),
+      durasiBelajar: z
+        .union([z.literal(''), z.null(), z.coerce.number().int().min(0).max(20)])
+        .optional()
+        .transform((v) => (v === '' || v == null ? null : v)),
+      persyaratan: z.string().trim().max(191).optional().nullable(),
+    })
+    .safeParse(await req.json())
   if (!body.success) return Response.json(fail('Data tidak valid'), { status: 422 })
-  await prisma.kiasProgram.update({ where: { id: body.data.programId }, data: { statusPsb: body.data.statusPsb } })
-  return Response.json(ok(null, 'Status kelas diperbarui'))
+
+  const { programId, ...sisa } = body.data
+  const data: Record<string, unknown> = {}
+  if (sisa.statusPsb !== undefined) data.statusPsb = sisa.statusPsb
+  if (sisa.hariBelajar !== undefined) data.hariBelajar = sisa.hariBelajar || null
+  if (sisa.waktuBelajar !== undefined) data.waktuBelajar = sisa.waktuBelajar || null
+  if (sisa.tempatBelajar !== undefined) data.tempatBelajar = sisa.tempatBelajar || null
+  if (sisa.durasiBelajar !== undefined) data.durasiBelajar = sisa.durasiBelajar
+  if (sisa.persyaratan !== undefined) data.persyaratan = sisa.persyaratan || null
+
+  await prisma.kiasProgram.update({ where: { id: programId }, data })
+  return Response.json(ok(null, 'Jadwal kelas diperbarui'))
 }

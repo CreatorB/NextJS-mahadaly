@@ -257,13 +257,18 @@ model RiwayatImportPegawai {
 }
 
 model Program {
-  id          Int      @id @default(autoincrement())
-  namaProgram String   @map("nama_program")
-  statusPsb   String   @default("Tutup") @map("status_psb")
-  keterangan  String?  @db.Text
-  siswa       Santri[]
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  id             Int      @id @default(autoincrement())
+  namaProgram    String   @map("nama_program")
+  statusPsb      String   @default("Tutup") @map("status_psb")
+  keterangan     String?  @db.Text
+  tempatBelajar  String?  @map("tempat_belajar")
+  hariBelajar    String?  @map("hari_belajar")
+  waktuBelajar   String?  @map("waktu_belajar")
+  durasiBelajar  Int?     @map("durasi_belajar")
+  persyaratan    String?  @map("persyaratan")
+  siswa          Santri[]
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
 
   @@map("program")
 }

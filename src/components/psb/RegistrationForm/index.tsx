@@ -14,7 +14,13 @@ import { Button } from '@/components/ui/button'
 import { registrationSchema, type RegistrationFormData } from '@/lib/validations/registration'
 
 interface Props {
-  programs: { id: number; namaProgram: string }[]
+  programs: {
+    id: number
+    namaProgram: string
+    hariBelajar?: string | null
+    waktuBelajar?: string | null
+    tempatBelajar?: string | null
+  }[]
   pekerjaans: { id: number; nama: string }[]
   refSlug?: string | null
 }

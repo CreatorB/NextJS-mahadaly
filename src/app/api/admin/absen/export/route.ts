@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server'
 import { fail } from '@/types/api'
 import { requireAdminApi } from '@/lib/kias-admin'
 import { csvText, excelXml, downloadHeaders, exportFileName } from '@/lib/export'
+import { LABEL_METODE } from '@/lib/metode-absensi'
 import { ambilRekap } from '@/lib/rekap-absensi'
 
 export const dynamic = 'force-dynamic'
@@ -81,7 +82,7 @@ export async function GET(req: NextRequest) {
     durasiJam(r.jamMasuk, r.jamPulang),
     String(r.menitTelat ?? 0),
     ((r.lemburMenit ?? 0) / 60).toFixed(2),
-    r.metode === 'wifi' ? 'Wi-Fi' : r.metode === 'gps' ? 'GPS' : '',
+    r.metode ? (LABEL_METODE[r.metode] ?? '') : '',
     r.jarakMeter != null ? String(r.jarakMeter) : '',
     STATUS_LABEL[r.status] ?? r.status,
     SUMBER_LABEL[r.sumber] ?? r.sumber ?? '',

@@ -111,28 +111,140 @@ export function InfoPsbForm({ initial }: { initial: Info | null }) {
   )
 }
 
-export function KelasStatusToggle({ programId, statusPsb }: { programId: number; statusPsb: string }) {
+export interface KelasJadwal {
+  id: number
+  namaProgram: string
+  jenisProgram: string
+  statusPsb: string
+  hariBelajar: string
+  waktuBelajar: string
+  tempatBelajar: string
+  durasiBelajar: string
+  persyaratan: string
+}
+
+export function KelasJadwalForm({ kelas }: { kelas: KelasJadwal[] }) {
   const router = useRouter()
-  const [busy, setBusy] = useState(false)
-  const buka = statusPsb === 'Buka'
+  const [form, setForm] = useState<KelasJadwal[]>(kelas)
+  const [busy, setBusy] = useState<number | null>(null)
+
+  const set = (id: number, key: keyof KelasJadwal, value: string) =>
+    setForm((f) => f.map((k) => (k.id === id ? { ...k, [key]: value } : k)))
+
+  const simpan = async (k: KelasJadwal) => {
+    setBusy(k.id)
+    try {
+      const res = await fetch('/api/admin/kias/pengaturan', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          programId: k.id,
+          statusPsb: k.statusPsb,
+          hariBelajar: k.hariBelajar,
+          waktuBelajar: k.waktuBelajar,
+          tempatBelajar: k.tempatBelajar,
+          durasiBelajar: k.durasiBelajar === '' ? null : Number(k.durasiBelajar),
+          persyaratan: k.persyaratan,
+        }),
+      })
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok || !json.success) {
+        toast.error(json.message ?? 'Gagal menyimpan jadwal kelas')
+        return
+      }
+      toast.success(`Jadwal ${k.namaProgram} disimpan.`)
+      router.refresh()
+    } catch {
+      toast.error('Terjadi kesalahan jaringan.')
+    } finally {
+      setBusy(null)
+    }
+  }
+
   return (
-    <button
-      type="button"
-      disabled={busy}
-      onClick={async () => {
-        setBusy(true)
-        const res = await fetch('/api/admin/kias/pengaturan', {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ programId, statusPsb: buka ? 'Tutup' : 'Buka' }),
-        })
-        setBusy(false)
-        if (res.ok) router.refresh()
-        else toast.error('Gagal mengubah status kelas')
-      }}
-      className={`min-w-24 rounded-full px-3 py-1 text-xs font-semibold ${buka ? 'bg-green-100 text-green-800' : 'bg-gray-200 text-gray-600'} disabled:opacity-50`}
-    >
-      {busy ? '...' : buka ? 'Buka' : 'Tutup'}
-    </button>
+    <div className="space-y-4">
+      {kelas.map((awal) => {
+        const k = form.find((x) => x.id === awal.id) ?? awal
+        return (
+          <div key={k.id} className="rounded-lg border border-gray-100 bg-brand-surface p-4">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="font-medium text-gray-900">{k.namaProgram}</p>
+                <p className="text-xs text-gray-500">{k.jenisProgram}</p>
+              </div>
+              <select
+                value={k.statusPsb}
+                onChange={(e) => set(k.id, 'statusPsb', e.target.value)}
+                className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium"
+              >
+                <option value="Buka">Buka</option>
+                <option value="Tutup">Tutup</option>
+              </select>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              <div>
+                <label className="text-xs text-gray-600">Hari belajar</label>
+                <input
+                  value={k.hariBelajar}
+                  onChange={(e) => set(k.id, 'hariBelajar', e.target.value)}
+                  placeholder="Sabtu"
+                  className={input}
+                />
+              </div>
+              <div>
+                <label className="text-xs text-gray-600">Waktu belajar</label>
+                <input
+                  value={k.waktuBelajar}
+                  onChange={(e) => set(k.id, 'waktuBelajar', e.target.value)}
+                  placeholder="07:30 - 11:45"
+                  className={input}
+                />
+              </div>
+              <div>
+                <label className="text-xs text-gray-600">Tempat belajar</label>
+                <input
+                  value={k.tempatBelajar}
+                  onChange={(e) => set(k.id, 'tempatBelajar', e.target.value)}
+                  placeholder="Ma'had Imam Syathiby"
+                  className={input}
+                />
+              </div>
+              <div>
+                <label className="text-xs text-gray-600">Durasi (tahun)</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={20}
+                  value={k.durasiBelajar}
+                  onChange={(e) => set(k.id, 'durasiBelajar', e.target.value)}
+                  placeholder="1"
+                  className={input}
+                />
+              </div>
+              <div>
+                <label className="text-xs text-gray-600">Persyaratan</label>
+                <input
+                  value={k.persyaratan}
+                  onChange={(e) => set(k.id, 'persyaratan', e.target.value)}
+                  placeholder="Bisa membaca Al-Qur'an"
+                  className={input}
+                />
+              </div>
+            </div>
+            <div className="mt-3 flex justify-end">
+              <button
+                type="button"
+                disabled={busy === k.id}
+                onClick={() => void simpan(k)}
+                className="inline-flex items-center gap-2 rounded-lg bg-brand-primary px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
+              >
+                {busy === k.id && <Loader2 className="h-4 w-4 animate-spin" />}
+                Simpan Jadwal
+              </button>
+            </div>
+          </div>
+        )
+      })}
+    </div>
   )
 }

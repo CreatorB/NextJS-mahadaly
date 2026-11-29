@@ -3,7 +3,7 @@ import prisma from '@/lib/prisma'
 export const KIAS_DAFTAR_URL = '/kias/daftar'
 
 /** Jenis program yang menerima pendaftaran lewat form KIAS (Ulum Asy-Syariah tidak, sama seperti situs lama). */
-export const KIAS_JENIS_DAFTAR = [1, 2, 4]
+export const KIAS_JENIS_DAFTAR = [1, 2, 4, 5]
 
 export const KIAS_PENDIDIKAN = [
   'Tidak Ada', 'SD/MI', 'SMP/MTS', 'SMA/SMK/MA', 'Akademi', 'D1', 'D2', 'D3',

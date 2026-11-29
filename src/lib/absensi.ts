@@ -7,6 +7,13 @@
 
 import prisma from '@/lib/prisma'
 import { NAMA_HARI } from '@/lib/hari'
+import {
+  LABEL_METODE,
+  METODE_DARING,
+  METODE_GPS,
+  METODE_WIFI,
+  type MetodeAbsen,
+} from '@/lib/metode-absensi'
 import { menitWib, tanggalHariIniWib, tanggalStringWib } from '@/lib/wib'
 
 export { NAMA_HARI }
@@ -14,8 +21,8 @@ export { NAMA_HARI }
 // juga di client component. Diekspor ulang di sini demi kompatibilitas.
 export { menitWib, tanggalHariIniWib, tanggalStringWib }
 
-export const METODE_GPS = 'gps'
-export const METODE_WIFI = 'wifi'
+export { LABEL_METODE, METODE_DARING, METODE_GPS, METODE_WIFI }
+export type { MetodeAbsen }
 
 export const STATUS_HADIR = 'hadir'
 export const STATUS_TELAT = 'telat'
@@ -42,8 +49,6 @@ export const STATUS_ADMIN = [
   STATUS_HADIR,
   STATUS_TELAT,
 ] as const
-
-export type MetodeAbsen = typeof METODE_GPS | typeof METODE_WIFI
 
 export interface PengaturanAbsensi {
   jamMasuk: string

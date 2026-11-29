@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import prisma from '@/lib/prisma'
 import { isKiasPsbOpen } from '@/lib/kias'
-import { InfoPsbForm, KelasStatusToggle } from './PengaturanClient'
+import { InfoPsbForm, KelasJadwalForm } from './PengaturanClient'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Pengaturan PSB KIAS — Admin' }
@@ -63,19 +63,25 @@ export default async function PengaturanKiasPage({ searchParams }: { searchParam
       />
 
       <section className="rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
-        <h2 className="mb-1 font-semibold text-gray-900">Status kelas</h2>
-        <p className="mb-4 text-sm text-gray-500">Hanya kelas berstatus Buka (jenjang Tajwid, Bahasa Arab, Takmili) yang muncul di formulir pendaftaran.</p>
-        <ul className="divide-y divide-gray-100">
-          {kelas.map((k) => (
-            <li key={k.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
-              <div>
-                <p className="font-medium text-gray-900">{k.namaProgram}</p>
-                <p className="text-xs text-gray-500">{k.jenisProgram.namaJenis} · {k.hariBelajar} {k.waktuBelajar} · {k.tempatBelajar}</p>
-              </div>
-              <KelasStatusToggle programId={k.id} statusPsb={k.statusPsb} />
-            </li>
-          ))}
-        </ul>
+        <h2 className="mb-1 font-semibold text-gray-900">Jadwal kelas</h2>
+        <p className="mb-4 text-sm text-gray-500">
+          Ubah hari, waktu, tempat belajar, durasi, persyaratan, dan status buka/tutup kelas.
+          Hanya kelas berstatus Buka (jenjang Tajwid, Bahasa Arab, Takmili, HMI) yang muncul di formulir
+          pendaftaran.
+        </p>
+        <KelasJadwalForm
+          kelas={kelas.map((k) => ({
+            id: k.id,
+            namaProgram: k.namaProgram,
+            jenisProgram: k.jenisProgram.namaJenis,
+            statusPsb: k.statusPsb,
+            hariBelajar: k.hariBelajar ?? '',
+            waktuBelajar: k.waktuBelajar ?? '',
+            tempatBelajar: k.tempatBelajar ?? '',
+            durasiBelajar: k.durasiBelajar != null ? String(k.durasiBelajar) : '',
+            persyaratan: k.persyaratan ?? '',
+          }))}
+        />
       </section>
     </div>
   )

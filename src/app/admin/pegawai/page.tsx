@@ -39,6 +39,7 @@ export default async function AdminPegawaiPage() {
     jamPulang: p.jamPulang,
     toleransiMenit: p.toleransiMenit,
     isActive: p.isActive,
+    absenDaring: p.absenDaring,
     akun: p.user
       ? {
           id: p.user.id,

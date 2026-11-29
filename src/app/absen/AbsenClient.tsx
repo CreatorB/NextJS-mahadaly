@@ -2,7 +2,8 @@
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { MapPin, Wifi, CheckCircle2, Clock, LogIn, LogOut, CalendarOff, Loader2, TriangleAlert } from 'lucide-react'
+import { MapPin, Wifi, Video, CheckCircle2, Clock, LogIn, LogOut, CalendarOff, Loader2, TriangleAlert } from 'lucide-react'
+import { LABEL_METODE } from '@/lib/metode-absensi'
 import { tanggalStringWib } from '@/lib/wib'
 
 export interface BarisAbsensi {
@@ -41,9 +42,10 @@ interface Props {
   hariIni: BarisAbsensi | null
   riwayat: BarisAbsensi[]
   pengajuan: PengajuanView[]
+  absenDaring: boolean
 }
 
-type Metode = 'gps' | 'wifi'
+type Metode = 'gps' | 'wifi' | 'daring'
 type JenisPengajuan = 'izin' | 'sakit' | 'cuti'
 
 const STATUS_LABEL: Record<string, string> = {
@@ -97,6 +99,7 @@ export function AbsenClient({
   hariIni,
   riwayat,
   pengajuan,
+  absenDaring,
 }: Props) {
   const router = useRouter()
   const [metode, setMetode] = useState<Metode>('gps')
@@ -174,9 +177,11 @@ export function AbsenClient({
       if (metode === 'gps') {
         const { lat, lon } = await ambilGps()
         await kirim({ metode: 'gps', latitude: lat, longitude: lon })
-      } else {
+      } else if (metode === 'wifi') {
         const ip = await ambilIp()
         await kirim({ metode: 'wifi', ip })
+      } else {
+        await kirim({ metode: 'daring' })
       }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Terjadi kesalahan.')
@@ -309,7 +314,7 @@ export function AbsenClient({
             <div className="rounded-xl bg-brand-surface p-3">
               <p className="text-xs text-gray-500">Metode</p>
               <p className="text-lg font-semibold text-gray-900">
-                {hariIni?.metode === 'wifi' ? 'Wi-Fi' : hariIni?.metode === 'gps' ? 'GPS' : '-'}
+                {hariIni?.metode ? (LABEL_METODE[hariIni.metode] ?? '-') : '-'}
               </p>
             </div>
             <div className="rounded-xl bg-brand-surface p-3">
@@ -328,11 +333,12 @@ export function AbsenClient({
           <div>
             <h2 className="font-semibold text-gray-900">Metode absen</h2>
             <p className="text-sm text-gray-500">
-              Pilih salah satu. GPS memakai lokasi perangkat, Wi-Fi memakai jaringan ma&apos;had.
+              Pilih salah satu. GPS memakai lokasi perangkat, Wi-Fi memakai jaringan ma&apos;had
+              {absenDaring ? ', Daring untuk pengajar online tanpa pengecekan lokasi.' : '.'}
             </p>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className={`grid gap-3 ${absenDaring ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
             <button
               type="button"
               onClick={() => setMetode('gps')}
@@ -368,6 +374,26 @@ export function AbsenClient({
                 </span>
               </span>
             </button>
+
+            {absenDaring && (
+              <button
+                type="button"
+                onClick={() => setMetode('daring')}
+                className={`flex items-start gap-3 rounded-xl border-2 p-4 text-left transition ${
+                  metode === 'daring'
+                    ? 'border-brand-primary bg-brand-surface'
+                    : 'border-gray-200 bg-white hover:border-gray-300'
+                }`}
+              >
+                <Video className="mt-0.5 h-5 w-5 text-brand-primary" />
+                <span>
+                  <span className="block font-medium text-gray-900">Daring (Online)</span>
+                  <span className="block text-sm text-gray-500">
+                    Untuk pengajar online. Tanpa pengecekan lokasi.
+                  </span>
+                </span>
+              </button>
+            )}
           </div>
 
           <div className="flex flex-wrap gap-3">
@@ -580,7 +606,7 @@ export function AbsenClient({
                       <td className="px-4 py-2 text-gray-600">{jamWib(r.jamPulang)}</td>
                       <td className="px-4 py-2 text-gray-600">{durasi}</td>
                       <td className="px-4 py-2 text-gray-600">
-                        {r.metode === 'wifi' ? 'Wi-Fi' : r.metode === 'gps' ? 'GPS' : '-'}
+                        {r.metode ? (LABEL_METODE[r.metode] ?? '-') : '-'}
                       </td>
                       <td className="px-4 py-2">
                         <span

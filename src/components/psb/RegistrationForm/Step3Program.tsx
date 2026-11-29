@@ -15,7 +15,13 @@ const pendidikanOptions = [
 
 interface Props {
   form: UseFormReturn<RegistrationFormData>
-  programs: { id: number; namaProgram: string }[]
+  programs: {
+    id: number
+    namaProgram: string
+    hariBelajar?: string | null
+    waktuBelajar?: string | null
+    tempatBelajar?: string | null
+  }[]
   pekerjaans: { id: number; nama: string }[]
 }
 
@@ -32,7 +38,10 @@ export function Step3Program({ form, programs, pekerjaans }: Props) {
         {...register('programId')}
         error={errors.programId?.message}
         placeholder="-- Pilih Program --"
-        options={programs.map((p) => ({ value: p.id, label: p.namaProgram }))}
+        options={programs.map((p) => ({
+          value: p.id,
+          label: [p.namaProgram, p.hariBelajar, p.waktuBelajar].filter(Boolean).join(' - '),
+        }))}
       />
 
       <Select

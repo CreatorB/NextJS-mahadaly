@@ -41,12 +41,13 @@ export default async function DashboardPage() {
       siswa: {
         include: { program: true, pekerjaan: true, notifications: { orderBy: { createdAt: 'desc' }, take: 5 } },
       },
+      pegawai: { select: { id: true } },
     },
   })
 
-  if (!user?.siswa && user?.kiasSantriId) redirect('/dashboard/kias')
-  if (!user?.siswa) redirect('/dashboard/events')
   if (!user?.siswa) {
+    if (user?.kiasSantriId) redirect('/dashboard/kias')
+    if (user?.pegawai) redirect('/absen')
     return (
       <div className="p-8 text-center text-gray-500">
         <p>Data pendaftaran tidak ditemukan.</p>

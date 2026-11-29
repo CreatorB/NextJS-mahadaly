@@ -15,6 +15,7 @@ import {
   PlusCircle,
   MessageCircle,
 } from 'lucide-react'
+import { LABEL_METODE } from '@/lib/metode-absensi'
 
 export interface BarisAbsensi {
   id: number | null
@@ -593,7 +594,7 @@ export function AbsenClient({
                         {b.lemburMenit ? `${Math.round((b.lemburMenit / 60) * 10) / 10} jam` : '-'}
                       </td>
                       <td className="px-3 py-2 text-gray-600">
-                        {b.metode === 'wifi' ? 'Wi-Fi' : b.metode === 'gps' ? 'GPS' : '-'}
+                        {b.metode ? (LABEL_METODE[b.metode] ?? '-') : '-'}
                       </td>
                       <td className="px-3 py-2">
                         <span

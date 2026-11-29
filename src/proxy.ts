@@ -4,6 +4,7 @@ import { jwtVerify } from "jose";
 
 const secret = new TextEncoder().encode(process.env.JWT_SECRET!);
 const COOKIE = "mahadaly_session";
+const ROLE_ID_PEGAWAI = 5;
 
 const STAGING_KEY = "bismillah";
 const STAGING_COOKIE = "staging_key";
@@ -105,6 +106,7 @@ export async function proxy(request: NextRequest) {
 
   if (pathname === "/login" && role) {
     if (role <= 2) return NextResponse.redirect(new URL("/admin/dashboard", request.url));
+    if (role === ROLE_ID_PEGAWAI) return NextResponse.redirect(new URL("/absen", request.url));
     return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 

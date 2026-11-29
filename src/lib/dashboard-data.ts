@@ -1,4 +1,5 @@
 import prisma from '@/lib/prisma'
+import { LABEL_METODE } from '@/lib/metode-absensi'
 
 /**
  * Agregasi data untuk dashboard admin Ma'had Aly.
@@ -541,14 +542,6 @@ async function ambilKaryawan(periode: Periode): Promise<DataKaryawan> {
     sakit: 'Sakit',
     cuti: 'Cuti',
   }
-  const LABEL_METODE: Record<string, string> = {
-    gps: 'GPS',
-    wifi: 'Wi-Fi',
-    manual: 'Manual',
-    otomatis: 'Otomatis',
-    pengajuan: 'Pengajuan',
-  }
-
   const perJabatan = potongTop(hitung(pegawai.map((p) => p.jabatan ?? 'Tanpa jabatan')), 8)
   const perTahunBergabung = hitung(pegawai.map((p) => p.tahunBergabung ?? '-')).sort((a, b) =>
     b.label.localeCompare(a.label),

@@ -1,5 +1,6 @@
 import prisma from '@/lib/prisma'
 import { PsbSettingsForm } from '@/components/admin/PsbSettingsForm'
+import { DaftarEkspor } from '@/components/admin/DaftarEkspor'
 import { ProgramJadwalForm } from './ProgramJadwalForm'
 import type { Metadata } from 'next'
 
@@ -17,7 +18,13 @@ export default async function PengaturanPsbPage() {
   return (
     <>
       <div className="p-6 sm:p-8">
-        <h1 className="text-2xl font-bold text-brand-primary mb-6">Pengaturan PSB</h1>
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-2xl font-bold text-brand-primary">Pengaturan PSB</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <DaftarEkspor entitas="psb-info" label="Pengaturan PSB" />
+            <DaftarEkspor entitas="program" label="Program" />
+          </div>
+        </div>
         {info ? <PsbSettingsForm info={info as unknown as Record<string, unknown>} /> : <p className="text-gray-500">Data PSB tidak ditemukan.</p>}
 
         <section className="mt-8 rounded-xl border border-gray-100 bg-white p-5 shadow-sm">

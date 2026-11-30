@@ -86,3 +86,17 @@ body {
 .prose-kartu-gelap ul { list-style: disc; }
 .prose-kartu-gelap ol { list-style: decimal; }
 .prose-kartu-gelap blockquote { border-left: 4px solid var(--color-brand-accent); color: #e0ecff; }
+
+/* Hero landing page — teks terang di atas gradien biru.
+  Dibuat setelah .prose-berita supaya warna gelap artikel tidak menimpa. */
+.prose-hero { color: #eaf6ff; line-height: 1.85; font-size: 1.0625rem; }
+.prose-hero p { margin: 0; }
+.prose-hero strong { color: #ffffff; }
+.prose-hero em { color: var(--color-brand-accent); font-style: normal; font-weight: 700; }
+.prose-hero h2, .prose-hero h3, .prose-hero h4 { color: #ffffff; }
+.prose-hero a { color: var(--color-brand-accent); text-decoration: underline; }
+.prose-hero ul, .prose-hero ol { padding-left: 1.25rem; }
+.prose-hero ul { list-style: disc; }
+.prose-hero ol { list-style: decimal; }
+.prose-hero blockquote { border-left: 4px solid var(--color-brand-accent); color: #eaf6ff; }
+.prose-hero hr { border-color: rgba(255, 255, 255, 0.4); }

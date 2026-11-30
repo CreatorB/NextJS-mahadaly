@@ -3,6 +3,7 @@ import { Users, Clock, CheckCircle2, XCircle, Wallet, Settings, UserPlus, ListCh
 import prisma from '@/lib/prisma'
 import { defaultKiasTahun } from '@/lib/kias-admin'
 import { getActiveKiasInfo, isKiasPsbOpen } from '@/lib/kias'
+import { DaftarEkspor } from '@/components/admin/DaftarEkspor'
 import { TahunSelect } from './TahunSelect'
 
 export const dynamic = 'force-dynamic'
@@ -48,6 +49,7 @@ export default async function AdminKiasDashboard({ searchParams }: { searchParam
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <DaftarEkspor entitas="kias" label="Rekap KIAS" />
           <TahunSelect value={tahun} options={tahunList.map((t) => t.tahunAjaran)} />
           <Link href="/admin/kias/pendaftaran" className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium hover:bg-gray-50"><ListChecks className="h-4 w-4" /> Pendaftar</Link>
           <Link href="/admin/kias/pendaftaran/tambah" className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium hover:bg-gray-50"><UserPlus className="h-4 w-4" /> Tambah</Link>

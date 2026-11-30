@@ -23,9 +23,10 @@ interface Props {
   }[]
   pekerjaans: { id: number; nama: string }[]
   refSlug?: string | null
+  biayaPendaftaran?: number
 }
 
-export function RegistrationForm({ programs, pekerjaans, refSlug }: Props) {
+export function RegistrationForm({ programs, pekerjaans, refSlug, biayaPendaftaran }: Props) {
   const router = useRouter()
   const [step, setStep] = useState(1)
   const [files, setFiles] = useState<{ photo?: File; ktp?: File; transfer?: File; ijazah?: File }>({})
@@ -41,7 +42,7 @@ export function RegistrationForm({ programs, pekerjaans, refSlug }: Props) {
 
   const form = useForm<RegistrationFormData>({
     resolver: zodResolver(registrationSchema),
-    defaultValues: { kodeNegara: '62', nominalTransfer: '150000' },
+    defaultValues: { kodeNegara: '62', nominalTransfer: String(biayaPendaftaran || 150000) },
     mode: 'onChange',
   })
 

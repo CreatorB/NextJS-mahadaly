@@ -11,12 +11,26 @@ export const KIAS_BERKAS_FIELDS = ['photo', 'ktp', 'transfer'] as const
 export type KiasBerkasField = (typeof KIAS_BERKAS_FIELDS)[number]
 
 const FILE_NAMES: Record<KiasBerkasField, string> = { photo: 'foto', ktp: 'ktp', transfer: 'bukti_bayar' }
-const TYPES: Record<string, string> = { 'image/jpeg': 'jpg', 'image/jpg': 'jpg', 'image/png': 'png' }
-export const KIAS_MIME: Record<string, string> = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png' }
+const TYPES: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/jpg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/heic': 'heic',
+  'image/heif': 'heif',
+}
+export const KIAS_MIME: Record<string, string> = {
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+  heic: 'image/heic',
+  heif: 'image/heif',
+}
 
 export function validateKiasImage(file: File | null, label: string): string | null {
   if (!file || file.size === 0) return `${label} wajib diupload`
-  if (!TYPES[file.type]) return `${label} harus berformat JPG atau PNG`
+  if (!TYPES[file.type]) return `${label} harus berformat JPG, PNG, WEBP, atau HEIC`
   if (file.size > 2 * 1024 * 1024) return `${label} maksimal 2 MB`
   return null
 }

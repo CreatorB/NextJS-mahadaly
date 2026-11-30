@@ -4,6 +4,8 @@ import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { Plus, Pencil, Trash2, Loader2, X, Save, Tag as TagIcon } from 'lucide-react'
 import { slugify } from '@/lib/slug'
+import { DaftarEkspor } from '@/components/admin/DaftarEkspor'
+import { DaftarAksiMassal, PilihSemua } from '@/components/admin/DaftarAksiMassal'
 
 export interface TagRow {
   id: number
@@ -86,7 +88,8 @@ export function TagManager({ tag }: { tag: TagRow[] }) {
 
   return (
     <>
-      <div className="flex justify-end">
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <DaftarEkspor entitas="berita-tag" />
         <button
           type="button"
           onClick={bukaTambah}
@@ -96,28 +99,48 @@ export function TagManager({ tag }: { tag: TagRow[] }) {
         </button>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-gray-100 bg-white shadow-sm">
-        <table className="w-full text-sm">
-          <thead className="border-b border-gray-200 bg-brand-surface">
-            <tr>
-              <th className="px-4 py-3 text-left font-semibold text-gray-700">Nama</th>
-              <th className="px-4 py-3 text-left font-semibold text-gray-700">Slug</th>
-              <th className="px-4 py-3 text-center font-semibold text-gray-700">Berita</th>
-              <th className="px-4 py-3 text-right font-semibold text-gray-700">Aksi</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-100">
-            {tag.length === 0 && (
+      <form id="daftar-tag">
+        <div className="mb-3">
+          <DaftarAksiMassal
+            entitas="berita-tag"
+            formId="daftar-tag"
+            aksi={[{ nilai: 'hapus', label: 'Hapus', bahaya: true, konfirmasi: 'Hapus tag yang dipilih?' }]}
+          />
+        </div>
+        <div className="overflow-x-auto rounded-xl border border-gray-100 bg-white shadow-sm">
+          <table className="w-full text-sm">
+            <thead className="border-b border-gray-200 bg-brand-surface">
               <tr>
-                <td colSpan={4} className="px-4 py-10 text-center text-gray-400">
-                  <TagIcon className="mx-auto mb-2 h-6 w-6 text-gray-300" />
-                  Belum ada tag. Tag bisa dibuat dari panel editor artikel.
-                </td>
+                <th className="px-4 py-3 w-10">
+                  <PilihSemua formId="daftar-tag" />
+                </th>
+                <th className="px-4 py-3 text-left font-semibold text-gray-700">Nama</th>
+                <th className="px-4 py-3 text-left font-semibold text-gray-700">Slug</th>
+                <th className="px-4 py-3 text-center font-semibold text-gray-700">Berita</th>
+                <th className="px-4 py-3 text-right font-semibold text-gray-700">Aksi</th>
               </tr>
-            )}
-            {tag.map((t) => (
-              <tr key={t.id} className="hover:bg-gray-50">
-                <td className="px-4 py-3">
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {tag.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="px-4 py-10 text-center text-gray-400">
+                    <TagIcon className="mx-auto mb-2 h-6 w-6 text-gray-300" />
+                    Belum ada tag. Tag bisa dibuat dari panel editor artikel.
+                  </td>
+                </tr>
+              )}
+              {tag.map((t) => (
+                <tr key={t.id} className="hover:bg-gray-50">
+                  <td className="px-4 py-3">
+                    <input
+                      type="checkbox"
+                      name="ids"
+                      value={t.id}
+                      aria-label={`Pilih ${t.nama}`}
+                      className="h-4 w-4 rounded border-gray-300"
+                    />
+                  </td>
+                  <td className="px-4 py-3">
                   <p className="font-medium text-gray-800">{t.nama}</p>
                   {t.deskripsi && <p className="line-clamp-1 text-xs text-gray-400">{t.deskripsi}</p>}
                 </td>
@@ -137,7 +160,8 @@ export function TagManager({ tag }: { tag: TagRow[] }) {
             ))}
           </tbody>
         </table>
-      </div>
+        </div>
+      </form>
 
       {buka && (
         <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 sm:p-8">

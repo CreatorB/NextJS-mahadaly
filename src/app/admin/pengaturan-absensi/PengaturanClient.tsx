@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import { NAMA_HARI } from '@/lib/hari'
 import { tanggalStringWib } from '@/lib/wib'
+import { DaftarEkspor } from '@/components/admin/DaftarEkspor'
 
 interface ShiftItem {
   id: number
@@ -284,12 +285,19 @@ export function PengaturanClient({ awal, shift, hariLibur, pegawai, jadwal }: Pr
 
   return (
     <div className="p-6 sm:p-8 space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold text-brand-primary">Pengaturan Absen Kerja</h1>
-        <p className="text-sm text-gray-500">
-          Jam kerja global, aturan otomatis, shift, hari libur, radius GPS, dan Wi-Fi ma&apos;had. Jam
-          kerja manual per pegawai tetap diatur di halaman <span className="font-medium">Pegawai</span>.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-brand-primary">Pengaturan Absen Kerja</h1>
+          <p className="text-sm text-gray-500">
+            Jam kerja global, aturan otomatis, shift, hari libur, radius GPS, dan Wi-Fi ma&apos;had. Jam
+            kerja manual per pegawai tetap diatur di halaman <span className="font-medium">Pegawai</span>.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <DaftarEkspor entitas="shift" label="Shift" />
+          <DaftarEkspor entitas="jadwal-shift" label="Jadwal Shift" />
+          <DaftarEkspor entitas="hari-libur" label="Hari Libur" />
+        </div>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">

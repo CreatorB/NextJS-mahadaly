@@ -79,7 +79,7 @@ export async function POST(req: NextRequest) {
     if (!ktp) fileErrors.ktp = ['KTP wajib diupload']
     else { const e = validateImageFile(ktp); if (e) fileErrors.ktp = [e] }
     if (!transfer) fileErrors.transfer = ['Bukti transfer wajib diupload']
-    else { const e = validateImageFile(transfer); if (e) fileErrors.transfer = [e] }
+    else { const e = validateDocFile(transfer); if (e) fileErrors.transfer = [e] }
     if (!ijazah) fileErrors.ijazah = ['Ijazah wajib diupload']
     else { const e = validateDocFile(ijazah); if (e) fileErrors.ijazah = [e] }
 
@@ -97,12 +97,20 @@ export async function POST(req: NextRequest) {
       if (count >= infoPsb.quotaAkhwat) return Response.json(fail('Kuota akhwat sudah penuh'), { status: 400 })
     }
 
-    const noHp = data.noHp
-    const programIdNum = parseInt(data.programId)
-    const isDup = await isDuplicateApplicant({ nama: data.nama, noHp, tahunPsb: infoPsb.tahunAjaran, programId: programIdNum })
-    if (isDup) return Response.json(fail('Anda sudah terdaftar pada program dan tahun ajaran ini'), { status: 400 })
+    // Email dipakai sebagai identitas akun (tabel users, unik). Tanpa cek di sini,
+    // Prisma melempar P2002 dan pendaftar hanya melihat "Terjadi kesalahan server".
+    const emailTerpakai = await prisma.user.findUnique({
+      where: { email: data.email },
+      select: { id: true },
+    })
+    if (emailTerpakai) {
+      return Response.json(
+        fail('Email ini sudah terdaftar. Pakai email lain, atau masuk ke akun Anda bila sudah pernah mendaftar.'),
+        { status: 400 },
+      )
+    }
 
-    const kode = await generateKodeRegistrasi(infoPsb.tahunAjaran)
+    const programIdNum = parseInt(data.programId)
     const tahunPsb = infoPsb.tahunAjaran
 
     // Normalize phone: strip +62 / 62 prefix / leading 0
@@ -112,6 +120,22 @@ export async function POST(req: NextRequest) {
     if (rawNoHp.startsWith('0')) rawNoHp = rawNoHp.slice(1)
     const normalizedNoHp = rawNoHp
     const hp = `${data.kodeNegara}${normalizedNoHp}`
+
+    const isDup = await isDuplicateApplicant({
+      nama: data.nama,
+      noHp: normalizedNoHp,
+      nik: data.nik,
+      tahunPsb,
+      programId: programIdNum,
+    })
+    if (isDup) {
+      return Response.json(
+        fail('Anda sudah terdaftar pada program dan tahun ajaran ini (NIK atau nomor HP sudah dipakai).'),
+        { status: 400 },
+      )
+    }
+
+    const kode = await generateKodeRegistrasi(tahunPsb)
 
     // Run file saves and bcrypt in parallel for performance
     const [photoPath, ktpPath, transferPath, ijazahPath, hashedPassword] = await Promise.all([

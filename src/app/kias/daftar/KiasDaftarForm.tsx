@@ -57,7 +57,7 @@ function FileInput({ name, label, errors }: { name: string; label: string; error
           id={name}
           name={name}
           type="file"
-          accept="image/jpeg,image/png"
+          accept="image/jpeg,image/jpg,image/png,image/webp,image/heic,image/heif"
           hidden
           onChange={(e) => setFileName(e.target.files?.[0]?.name ?? null)}
         />

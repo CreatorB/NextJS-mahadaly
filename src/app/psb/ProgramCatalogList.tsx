@@ -125,9 +125,11 @@ export function ProgramCatalogList({ programs, filters, totalPendaftar, totalTah
                     <dd className="text-sm font-bold text-slate-800">{p.tahunAjaran ?? '-'}</dd>
                   </div>
                   <div className="rounded-xl bg-brand-surface/70 px-4 py-3">
-                    <dt className="text-[11px] uppercase tracking-wide text-gray-400">Terdaftar</dt>
+                    <dt className="text-[11px] uppercase tracking-wide text-gray-400">
+                      Terdaftar {p.tahunAjaran ?? 'tahun ini'}
+                    </dt>
                     <dd className="text-sm font-bold text-slate-800">
-                      {p.jumlahPendaftar.toLocaleString('id-ID')} orang
+                      {p.pendaftarTahunIni.toLocaleString('id-ID')} orang
                     </dd>
                   </div>
                   <div className="rounded-xl bg-brand-surface/70 px-4 py-3">
@@ -140,7 +142,8 @@ export function ProgramCatalogList({ programs, filters, totalPendaftar, totalTah
 
                 {sisa && (sisa.ikhwan != null || sisa.akhwat != null) && (
                   <p className="mb-5 text-xs text-gray-500">
-                    Sisa kuota ikhwan {sisa.ikhwan ?? '-'} &middot; akhwat {sisa.akhwat ?? '-'}
+                    Sisa kuota ikhwan {sisa.ikhwan ?? '-'} &middot; akhwat {sisa.akhwat ?? '-'} &middot;
+                    total pendaftar sejak awal {p.jumlahPendaftar.toLocaleString('id-ID')} orang
                   </p>
                 )}
 

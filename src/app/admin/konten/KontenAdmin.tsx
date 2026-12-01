@@ -11,6 +11,9 @@ import {
   type KontenTipe,
 } from '@/lib/konten-shared'
 import { RichTextEditor } from '@/components/admin/RichTextEditor'
+import { DaftarEkspor } from '@/components/admin/DaftarEkspor'
+import { DaftarImpor } from '@/components/admin/DaftarImpor'
+import { DaftarAksiMassal, PilihSemua } from '@/components/admin/DaftarAksiMassal'
 import { KontenItemModal } from './KontenItemModal'
 
 export interface KontenRowDTO {
@@ -157,12 +160,18 @@ export function KontenAdmin({
 
   return (
     <div className="p-6 sm:p-8 space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-brand-primary">Konten Website</h1>
-        <p className="text-sm text-gray-500 mt-1 max-w-3xl">
-          Semua teks dan daftar pada halaman publik bisa disunting dari sini. Perubahan
-          langsung tampil di website setelah disimpan.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-brand-primary">Konten Website</h1>
+          <p className="text-sm text-gray-500 mt-1 max-w-3xl">
+            Semua teks dan daftar pada halaman publik bisa disunting dari sini. Perubahan
+            langsung tampil di website setelah disimpan.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <DaftarEkspor entitas="konten" />
+          <DaftarImpor entitas="konten" />
+        </div>
       </div>
 
       {/* Tab utama */}
@@ -385,7 +394,8 @@ export function KontenAdmin({
               </p>
             )}
 
-            <div className="flex justify-end">
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <DaftarEkspor entitas="konten-item" />
               <button
                 type="button"
                 onClick={() => setModal({ mode: 'create', item: null })}
@@ -395,10 +405,25 @@ export function KontenAdmin({
               </button>
             </div>
 
+            <form id="daftar-konten-item">
+            <div className="mb-3">
+              <DaftarAksiMassal
+                entitas="konten-item"
+                formId="daftar-konten-item"
+                aksi={[
+                  { nilai: 'tampil', label: 'Tampilkan' },
+                  { nilai: 'sembunyi', label: 'Sembunyikan' },
+                  { nilai: 'hapus', label: 'Hapus', bahaya: true, konfirmasi: 'Hapus item yang dipilih?' },
+                ]}
+              />
+            </div>
             <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-x-auto">
               <table className="w-full text-sm">
                 <thead className="bg-brand-surface border-b border-gray-200">
                   <tr>
+                    <th className="px-4 py-3 w-10">
+                      <PilihSemua formId="daftar-konten-item" />
+                    </th>
                     <th className="px-4 py-3 text-left font-semibold text-gray-700">Urutan</th>
                     <th className="px-4 py-3 text-left font-semibold text-gray-700">
                       {defDaftar?.itemLabel ?? 'Item'}
@@ -411,13 +436,22 @@ export function KontenAdmin({
                 <tbody className="divide-y divide-gray-100">
                   {itemDaftar.length === 0 && (
                     <tr>
-                      <td colSpan={5} className="px-4 py-10 text-center text-gray-400">
+                      <td colSpan={6} className="px-4 py-10 text-center text-gray-400">
                         Belum ada item. Klik <strong>Tambah</strong> untuk membuat.
                       </td>
                     </tr>
                   )}
                   {itemDaftar.map((it) => (
                     <tr key={it.id} className="hover:bg-gray-50">
+                      <td className="px-4 py-3">
+                        <input
+                          type="checkbox"
+                          name="ids"
+                          value={it.id}
+                          aria-label={`Pilih ${it.judul}`}
+                          className="h-4 w-4 rounded border-gray-300"
+                        />
+                      </td>
                       <td className="px-4 py-3 text-gray-500">{it.urutan}</td>
                       <td className="px-4 py-3">
                         <span className="font-medium text-gray-800">{it.judul}</span>
@@ -477,6 +511,7 @@ export function KontenAdmin({
                 </tbody>
               </table>
             </div>
+            </form>
           </div>
         </div>
       )}

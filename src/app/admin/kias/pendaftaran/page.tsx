@@ -2,6 +2,8 @@ import Link from 'next/link'
 import { Download, UserPlus } from 'lucide-react'
 import prisma from '@/lib/prisma'
 import { defaultKiasTahun, KIAS_STATUS_PENDAFTARAN, KIAS_STATUS_TRANSFER, kiasFilterFromParams, kiasWhere } from '@/lib/kias-admin'
+import { DaftarImpor } from '@/components/admin/DaftarImpor'
+import { DaftarAksiMassal, PilihSemua } from '@/components/admin/DaftarAksiMassal'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Pendaftar KIAS — Admin' }
@@ -50,6 +52,7 @@ export default async function AdminKiasPendaftaranPage({ searchParams }: { searc
               <Download className="h-4 w-4" /> {f === 'xls' ? 'Excel' : f.toUpperCase()}
             </a>
           ))}
+          <DaftarImpor entitas="kias-pendaftaran" />
           <Link href="/admin/kias/pendaftaran/tambah" className="inline-flex items-center gap-2 rounded-lg bg-brand-primary px-3 py-2 text-sm font-medium text-white hover:opacity-90">
             <UserPlus className="h-4 w-4" /> Tambah
           </Link>
@@ -82,10 +85,27 @@ export default async function AdminKiasPendaftaranPage({ searchParams }: { searc
         <Link href="/admin/kias/pendaftaran" className="rounded-lg px-3 py-2 text-sm text-gray-500 hover:text-brand-primary">Reset</Link>
       </form>
 
-      <div className="overflow-x-auto rounded-xl border border-gray-100 bg-white shadow-sm">
+      <form id="daftar-kias-pendaftaran">
+        <div className="mb-3">
+          <DaftarAksiMassal
+            entitas="kias-pendaftaran"
+            formId="daftar-kias-pendaftaran"
+            aksi={[
+              { nilai: 'terima', label: 'Terima' },
+              { nilai: 'tolak', label: 'Tolak' },
+              { nilai: 'transfer-valid', label: 'Transfer Valid' },
+              { nilai: 'transfer-invalid', label: 'Transfer Invalid' },
+              { nilai: 'notifikasi', label: 'Tandai Notifikasi' },
+            ]}
+          />
+        </div>
+        <div className="overflow-x-auto rounded-xl border border-gray-100 bg-white shadow-sm">
         <table className="w-full text-sm">
           <thead className="border-b border-gray-200 bg-brand-surface">
             <tr>
+              <th className="px-4 py-3 w-10">
+                <PilihSemua formId="daftar-kias-pendaftaran" />
+              </th>
               {['Kode', 'Nama', 'JK', 'Kelas', 'Pendaftaran', 'Transfer', 'Tgl Daftar'].map((h) => (
                 <th key={h} className="px-4 py-3 text-left font-semibold text-gray-700">{h}</th>
               ))}
@@ -93,10 +113,19 @@ export default async function AdminKiasPendaftaranPage({ searchParams }: { searc
           </thead>
           <tbody className="divide-y divide-gray-100">
             {rows.length === 0 && (
-              <tr><td colSpan={7} className="px-4 py-10 text-center text-gray-400">Tidak ada data.</td></tr>
+              <tr><td colSpan={8} className="px-4 py-10 text-center text-gray-400">Tidak ada data.</td></tr>
             )}
             {rows.map((r) => (
               <tr key={r.id} className="hover:bg-gray-50">
+                <td className="px-4 py-3">
+                  <input
+                    type="checkbox"
+                    name="ids"
+                    value={r.id}
+                    aria-label={`Pilih ${r.nama}`}
+                    className="h-4 w-4 rounded border-gray-300"
+                  />
+                </td>
                 <td className="px-4 py-3 font-mono text-xs">{r.kodeRegistrasi}</td>
                 <td className="px-4 py-3">
                   <Link href={`/admin/kias/pendaftaran/${r.kodeRegistrasi}`} className="font-medium text-brand-primary hover:underline">{r.nama}</Link>
@@ -111,7 +140,8 @@ export default async function AdminKiasPendaftaranPage({ searchParams }: { searc
             ))}
           </tbody>
         </table>
-      </div>
+        </div>
+      </form>
 
       {pages > 1 && (
         <div className="flex items-center justify-center gap-2 text-sm">

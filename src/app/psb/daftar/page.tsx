@@ -53,7 +53,9 @@ export default async function DaftarPage({
       <main className="min-h-screen bg-brand-surface py-10 px-4">
         <div className="text-center mb-8">
           <h1 className="text-3xl font-bold text-brand-primary">Formulir Pendaftaran</h1>
-          <p className="text-gray-600 mt-2">Ma'had Aly Al-Imam Asy-Syathiby — PMB 2026/2027</p>
+          <p className="text-gray-600 mt-2">
+            Ma&apos;had Aly Al-Imam Asy-Syathiby — PMB {infoPsb?.tahunAjaran ?? '-'}
+          </p>
         </div>
         {linkData && (
           <div className="mx-auto mb-6 max-w-3xl rounded-xl border-2 border-amber-300 bg-amber-50 p-4">
@@ -78,7 +80,12 @@ export default async function DaftarPage({
             </div>
           </div>
         )}
-        <RegistrationForm programs={programs} pekerjaans={pekerjaans} refSlug={linkData?.link.slug ?? null} />
+        <RegistrationForm
+          programs={programs}
+          pekerjaans={pekerjaans}
+          refSlug={linkData?.link.slug ?? null}
+          biayaPendaftaran={infoPsb?.biayaPendaftaran ?? 0}
+        />
       </main>
       <Footer />
     </>

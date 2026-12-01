@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import prisma from '@/lib/prisma'
+import { DaftarEkspor } from '@/components/admin/DaftarEkspor'
 import { InstagramAccountCard } from './InstagramAccountCard'
 
 export const dynamic = 'force-dynamic'
@@ -23,6 +24,9 @@ export default async function InstagramAdminPage() {
           Postingan terbaru akun publik diambil otomatis (paling sering 1 jam sekali) tanpa login/token, lalu ditampilkan
           dengan embed resmi Instagram bersama artikel di Berita Terbaru. Gambar tidak disimpan di server.
         </p>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <DaftarEkspor entitas="instagram" />
+        </div>
       </div>
 
       <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">

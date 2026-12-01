@@ -5,6 +5,8 @@ import { toast } from 'sonner'
 import { Plus, Pencil, Trash2, Eye, EyeOff, ArrowUp, ArrowDown, Loader2, X, Save } from 'lucide-react'
 import { slugify } from '@/lib/slug'
 import { SERP_TITLE_MAX_PX, SERP_DESC_MAX_PX, truncateByWidth } from '@/lib/serp'
+import { DaftarEkspor } from '@/components/admin/DaftarEkspor'
+import { DaftarAksiMassal, PilihSemua } from '@/components/admin/DaftarAksiMassal'
 
 export interface KategoriRow {
   id: number
@@ -135,7 +137,8 @@ export function KategoriManager({ kategori }: { kategori: KategoriRow[] }) {
 
   return (
     <>
-      <div className="flex justify-end">
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <DaftarEkspor entitas="berita-kategori" />
         <button
           type="button"
           onClick={bukaTambah}
@@ -145,29 +148,53 @@ export function KategoriManager({ kategori }: { kategori: KategoriRow[] }) {
         </button>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-gray-100 bg-white shadow-sm">
-        <table className="w-full text-sm">
-          <thead className="border-b border-gray-200 bg-brand-surface">
-            <tr>
-              <th className="px-4 py-3 text-left font-semibold text-gray-700">Nama</th>
-              <th className="px-4 py-3 text-left font-semibold text-gray-700">Slug</th>
-              <th className="px-4 py-3 text-center font-semibold text-gray-700">Berita</th>
-              <th className="px-4 py-3 text-center font-semibold text-gray-700">Urutan</th>
-              <th className="px-4 py-3 text-center font-semibold text-gray-700">Tampil</th>
-              <th className="px-4 py-3 text-right font-semibold text-gray-700">Aksi</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-100">
-            {urut.length === 0 && (
+      <form id="daftar-kategori">
+        <div className="mb-3">
+          <DaftarAksiMassal
+            entitas="berita-kategori"
+            formId="daftar-kategori"
+            aksi={[
+              { nilai: 'tampil', label: 'Tampilkan' },
+              { nilai: 'sembunyi', label: 'Sembunyikan' },
+              { nilai: 'hapus', label: 'Hapus', bahaya: true, konfirmasi: 'Hapus kategori yang dipilih?' },
+            ]}
+          />
+        </div>
+        <div className="overflow-x-auto rounded-xl border border-gray-100 bg-white shadow-sm">
+          <table className="w-full text-sm">
+            <thead className="border-b border-gray-200 bg-brand-surface">
               <tr>
-                <td colSpan={6} className="px-4 py-10 text-center text-gray-400">
-                  Belum ada kategori.
-                </td>
+                <th className="px-4 py-3 w-10">
+                  <PilihSemua formId="daftar-kategori" />
+                </th>
+                <th className="px-4 py-3 text-left font-semibold text-gray-700">Nama</th>
+                <th className="px-4 py-3 text-left font-semibold text-gray-700">Slug</th>
+                <th className="px-4 py-3 text-center font-semibold text-gray-700">Berita</th>
+                <th className="px-4 py-3 text-center font-semibold text-gray-700">Urutan</th>
+                <th className="px-4 py-3 text-center font-semibold text-gray-700">Tampil</th>
+                <th className="px-4 py-3 text-right font-semibold text-gray-700">Aksi</th>
               </tr>
-            )}
-            {urut.map((k, i) => (
-              <tr key={k.id} className="hover:bg-gray-50">
-                <td className="px-4 py-3">
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {urut.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="px-4 py-10 text-center text-gray-400">
+                    Belum ada kategori.
+                  </td>
+                </tr>
+              )}
+              {urut.map((k, i) => (
+                <tr key={k.id} className="hover:bg-gray-50">
+                  <td className="px-4 py-3">
+                    <input
+                      type="checkbox"
+                      name="ids"
+                      value={k.id}
+                      aria-label={`Pilih ${k.nama}`}
+                      className="h-4 w-4 rounded border-gray-300"
+                    />
+                  </td>
+                  <td className="px-4 py-3">
                   <p className="font-medium text-gray-800">{k.nama}</p>
                   {k.deskripsi && <p className="line-clamp-1 text-xs text-gray-400">{k.deskripsi}</p>}
                 </td>
@@ -203,7 +230,8 @@ export function KategoriManager({ kategori }: { kategori: KategoriRow[] }) {
             ))}
           </tbody>
         </table>
-      </div>
+        </div>
+      </form>
 
       {buka && (
         <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 sm:p-8">

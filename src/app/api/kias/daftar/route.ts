@@ -50,6 +50,17 @@ export async function POST(req: NextRequest) {
       return Response.json(fail('Data tidak valid', { email: ['Email sudah terdaftar, gunakan email lain atau login'] }), { status: 422 })
     }
 
+    const nikSudah = await prisma.kiasSantri.findFirst({
+      where: { nik: d.nik, tahunPsb: info.tahunAjaran },
+      select: { id: true },
+    })
+    if (nikSudah) {
+      return Response.json(
+        fail('Data tidak valid', { nik: ['NIK sudah terdaftar pada tahun ajaran ini'] }),
+        { status: 422 },
+      )
+    }
+
     const manual = await isKiasManualVerified(info.id, req.cookies.get(KIAS_MANUAL_COOKIE)?.value)
     const quota = await getKiasQuota(info)
     const sisa = d.jenisKelamin === 'Laki-Laki' ? quota.sisaIkhwan : quota.sisaAkhwat

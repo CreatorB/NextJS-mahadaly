@@ -3,6 +3,9 @@ import { Plus, Link2, ExternalLink } from 'lucide-react'
 import { format } from 'date-fns'
 import { id as idLocale } from 'date-fns/locale'
 import prisma from '@/lib/prisma'
+import { DaftarEkspor } from '@/components/admin/DaftarEkspor'
+import { DaftarImpor } from '@/components/admin/DaftarImpor'
+import { DaftarAksiMassal, PilihSemua } from '@/components/admin/DaftarAksiMassal'
 import { LinkActions } from './LinkActions'
 import { CopyButton } from './CopyButton'
 
@@ -37,42 +40,69 @@ export default async function LinkPendaftaranPage() {
             formulir.
           </p>
         </div>
-        <Link
-          href="/admin/link-pendaftaran/create"
-          className="inline-flex items-center gap-2 bg-brand-primary text-white px-4 py-2 rounded-lg text-sm font-medium hover:opacity-90 transition-colors"
-        >
-          <Plus className="h-4 w-4" />
-          Tambah Link
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <DaftarEkspor entitas="link-pendaftaran" />
+          <DaftarImpor entitas="link-pendaftaran" />
+          <Link
+            href="/admin/link-pendaftaran/create"
+            className="inline-flex items-center gap-2 bg-brand-primary text-white px-4 py-2 rounded-lg text-sm font-medium hover:opacity-90 transition-colors"
+          >
+            <Plus className="h-4 w-4" />
+            Tambah Link
+          </Link>
+        </div>
       </div>
 
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="bg-brand-surface border-b border-gray-200">
-            <tr>
-              <th className="px-4 py-3 text-left font-semibold text-gray-700">Slug</th>
-              <th className="px-4 py-3 text-left font-semibold text-gray-700">Label</th>
-              <th className="px-4 py-3 text-left font-semibold text-gray-700">Kuota</th>
-              <th className="px-4 py-3 text-left font-semibold text-gray-700">Status</th>
-              <th className="px-4 py-3 text-left font-semibold text-gray-700">Kedaluwarsa</th>
-              <th className="px-4 py-3 text-left font-semibold text-gray-700">Dibuat</th>
-              <th className="px-4 py-3 text-left font-semibold text-gray-700"></th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-100">
-            {links.length === 0 && (
+      <form id="daftar-link-pendaftaran">
+        <div className="mb-3">
+          <DaftarAksiMassal
+            entitas="link-pendaftaran"
+            formId="daftar-link-pendaftaran"
+            aksi={[
+              { nilai: 'aktifkan', label: 'Aktifkan' },
+              { nilai: 'nonaktifkan', label: 'Nonaktifkan' },
+            ]}
+          />
+        </div>
+        <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-brand-surface border-b border-gray-200">
               <tr>
-                <td colSpan={7} className="px-4 py-10 text-center text-gray-400">
-                  Belum ada link. Klik <strong>Tambah Link</strong> untuk membuat tautan khusus.
-                </td>
+                <th className="px-4 py-3 w-10">
+                  <PilihSemua formId="daftar-link-pendaftaran" />
+                </th>
+                <th className="px-4 py-3 text-left font-semibold text-gray-700">Slug</th>
+                <th className="px-4 py-3 text-left font-semibold text-gray-700">Label</th>
+                <th className="px-4 py-3 text-left font-semibold text-gray-700">Kuota</th>
+                <th className="px-4 py-3 text-left font-semibold text-gray-700">Status</th>
+                <th className="px-4 py-3 text-left font-semibold text-gray-700">Kedaluwarsa</th>
+                <th className="px-4 py-3 text-left font-semibold text-gray-700">Dibuat</th>
+                <th className="px-4 py-3 text-left font-semibold text-gray-700"></th>
               </tr>
-            )}
-            {links.map((l) => {
-              const status = statusOf(l)
-              const url = `${baseUrl}/psb?id=${l.slug}`
-              return (
-                <tr key={l.id} className="hover:bg-gray-50">
-                  <td className="px-4 py-3 font-mono text-xs">
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {links.length === 0 && (
+                <tr>
+                  <td colSpan={8} className="px-4 py-10 text-center text-gray-400">
+                    Belum ada link. Klik <strong>Tambah Link</strong> untuk membuat tautan khusus.
+                  </td>
+                </tr>
+              )}
+              {links.map((l) => {
+                const status = statusOf(l)
+                const url = `${baseUrl}/psb?id=${l.slug}`
+                return (
+                  <tr key={l.id} className="hover:bg-gray-50">
+                    <td className="px-4 py-3">
+                      <input
+                        type="checkbox"
+                        name="ids"
+                        value={l.id}
+                        aria-label={`Pilih ${l.slug}`}
+                        className="h-4 w-4 rounded border-gray-300"
+                      />
+                    </td>
+                    <td className="px-4 py-3 font-mono text-xs">
                     <div className="flex items-center gap-2">
                       <Link2 className="h-3.5 w-3.5 text-gray-400" />
                       <Link href={`/admin/link-pendaftaran/${l.id}`} className="font-medium text-brand-primary hover:underline">
@@ -121,7 +151,8 @@ export default async function LinkPendaftaranPage() {
             })}
           </tbody>
         </table>
-      </div>
+        </div>
+      </form>
 
       <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 text-sm text-blue-900">
         <p className="font-semibold mb-1">Cara kerja</p>

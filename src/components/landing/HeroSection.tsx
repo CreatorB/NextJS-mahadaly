@@ -24,17 +24,17 @@ export async function HeroSection() {
       <div className="max-w-7xl mx-auto">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
           <div>
-            <div className="inline-block bg-brand-accent text-brand-primary font-bold px-4 py-1 rounded-full text-sm mb-4">
+            <div className="inline-block bg-brand-accent text-brand-primary font-bold px-5 py-1.5 rounded-full text-base mb-5">
               {konten['hero.badge']}
             </div>
-            <h1 className="text-4xl md:text-5xl font-bold leading-tight mb-4">
+            <h1 className="text-4xl md:text-5xl font-bold leading-tight mb-4 drop-shadow-[0_2px_10px_rgba(0,20,50,0.45)]">
               {konten['hero.judul1']}
               <br />
               <span className="text-brand-accent">{konten['hero.judul2']}</span>
             </h1>
             <p className="text-2xl font-bold text-brand-accent mb-4">{konten['hero.subjudul']}</p>
             <div
-              className="text-blue-100 mb-8 prose-berita"
+              className="prose-hero mb-8 max-w-2xl"
               dangerouslySetInnerHTML={{ __html: konten['hero.deskripsi'] }}
             />
             <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3">

@@ -2,14 +2,23 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { useState } from 'react'
-import { Menu, X, LogIn, UserPlus } from 'lucide-react'
+import { Menu, X, LogIn, UserPlus, LayoutDashboard, LogOut } from 'lucide-react'
 
 /**
  * Isi navbar. `sudahLogin` menentukan apakah tombol Masuk / Daftar
  * ditampilkan - kalau user sudah punya sesi, kedua tombol itu disembunyikan
  * supaya header tidak bertentangan dengan bar identitas di halaman absen.
+ * Sebagai gantinya ada tombol akun (menuju beranda sesuai peran) + tombol Keluar.
  */
-export function NavbarClient({ sudahLogin = false }: { sudahLogin?: boolean }) {
+export function NavbarClient({
+  sudahLogin = false,
+  tujuanAkun = null,
+  labelAkun = 'Dashboard',
+}: {
+  sudahLogin?: boolean
+  tujuanAkun?: string | null
+  labelAkun?: string
+}) {
   const [open, setOpen] = useState(false)
 
   // Navbar ringkas: Ma'had Aly, KIAS, Pengajar, Materi, dan Program dihapus dari menu
@@ -23,6 +32,35 @@ export function NavbarClient({ sudahLogin = false }: { sudahLogin?: boolean }) {
 
   const linkClass =
     'text-sm font-medium text-white/90 hover:text-brand-accent transition-colors whitespace-nowrap'
+
+  const keluar = async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' })
+    } catch {
+      /* abaikan - tetap muat ulang halaman */
+    }
+    window.location.href = '/'
+  }
+
+  const tombolAkun = tujuanAkun ? (
+    <>
+      <Link
+        href={tujuanAkun}
+        className="inline-flex items-center gap-1.5 rounded-full border-2 border-white/70 px-4 py-2 text-sm font-semibold text-white transition hover:border-brand-accent hover:bg-brand-accent hover:text-brand-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2 focus-visible:ring-offset-brand-primary"
+      >
+        <LayoutDashboard className="h-4 w-4" />
+        {labelAkun}
+      </Link>
+      <button
+        type="button"
+        onClick={keluar}
+        className="inline-flex items-center gap-1.5 rounded-full border-2 border-white/30 px-3 py-2 text-sm font-medium text-white/80 transition hover:border-white/70 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2 focus-visible:ring-offset-brand-primary"
+      >
+        <LogOut className="h-4 w-4" />
+        Keluar
+      </button>
+    </>
+  ) : null
 
   return (
     <nav className="bg-brand-primary text-white sticky top-0 z-50 shadow-lg">
@@ -72,6 +110,8 @@ export function NavbarClient({ sudahLogin = false }: { sudahLogin?: boolean }) {
               </Link>
             </>
           )}
+
+          {sudahLogin && tombolAkun}
         </div>
 
         <button
@@ -126,6 +166,29 @@ export function NavbarClient({ sudahLogin = false }: { sudahLogin?: boolean }) {
                 <UserPlus className="h-4 w-4" />
                 Daftar
               </Link>
+            </div>
+          )}
+
+          {sudahLogin && (
+            <div className="grid grid-cols-2 gap-3 mt-3">
+              {tujuanAkun && (
+                <Link
+                  href={tujuanAkun}
+                  onClick={() => setOpen(false)}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-full border-2 border-white/70 px-4 py-2.5 text-sm font-semibold text-white transition hover:border-brand-accent hover:bg-brand-accent hover:text-brand-primary"
+                >
+                  <LayoutDashboard className="h-4 w-4" />
+                  {labelAkun}
+                </Link>
+              )}
+              <button
+                type="button"
+                onClick={keluar}
+                className="inline-flex items-center justify-center gap-1.5 rounded-full border-2 border-white/30 px-4 py-2.5 text-sm font-medium text-white/80 transition hover:border-white/70 hover:text-white"
+              >
+                <LogOut className="h-4 w-4" />
+                Keluar
+              </button>
             </div>
           )}
         </div>

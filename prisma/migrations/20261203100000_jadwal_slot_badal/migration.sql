@@ -134,15 +134,36 @@ CREATE TABLE IF NOT EXISTS `log_export_absensi` (
   KEY `log_export_absensi_created_at_idx` (`created_at`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
-ALTER TABLE `pegawai`
-  ADD COLUMN `kelompok_id` INT NULL;
+SET @kolom_kelompok := (
+  SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'pegawai' AND COLUMN_NAME = 'kelompok_id'
+);
+SET @sql_kolom := IF(
+  @kolom_kelompok = 0,
+  'ALTER TABLE `pegawai` ADD COLUMN `kelompok_id` INT NULL',
+  'SELECT 1'
+);
+PREPARE stmt_kolom FROM @sql_kolom;
+EXECUTE stmt_kolom;
+DEALLOCATE PREPARE stmt_kolom;
 
 INSERT IGNORE INTO `kelompok` (`kode`, `nama`, `keterangan`) VALUES
   ('pegawai', 'Pegawai & Dosen', 'Blok atas rekap: pegawai, pengurus, dan dosen'),
   ('pengajar', 'Pengajar & Prodi', 'Blok bawah rekap: pengajar dan ketua prodi');
 
-ALTER TABLE `pegawai`
-  ADD CONSTRAINT `pegawai_kelompok_id_fkey` FOREIGN KEY (`kelompok_id`) REFERENCES `kelompok` (`id`) ON DELETE SET NULL ON UPDATE CASCADE;
+SET @fk_kelompok := (
+  SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS
+  WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME = 'pegawai'
+    AND CONSTRAINT_NAME = 'pegawai_kelompok_id_fkey'
+);
+SET @sql_fk := IF(
+  @fk_kelompok = 0,
+  'ALTER TABLE `pegawai` ADD CONSTRAINT `pegawai_kelompok_id_fkey` FOREIGN KEY (`kelompok_id`) REFERENCES `kelompok` (`id`) ON DELETE SET NULL ON UPDATE CASCADE',
+  'SELECT 1'
+);
+PREPARE stmt_fk FROM @sql_fk;
+EXECUTE stmt_fk;
+DEALLOCATE PREPARE stmt_fk;
 
 SET @kelompok_pegawai := (SELECT `id` FROM `kelompok` WHERE `kode` = 'pegawai' LIMIT 1);
 SET @kelompok_pengajar := (SELECT `id` FROM `kelompok` WHERE `kode` = 'pengajar' LIMIT 1);

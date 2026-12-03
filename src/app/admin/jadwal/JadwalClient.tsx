@@ -684,6 +684,10 @@ export function JadwalClient({ pegawai, sesiAwal, slotAwal, kelompokAwal, jadwal
                 })}
               </tbody>
             </table>
+            <p className="mt-3 text-xs text-gray-500">
+              Memindahkan pegawai ke kelompok lain membuat jadwal slot dari kelompok lama tidak lagi
+              muncul di rekap. Atur ulang jadwalnya di tab Jadwal Pekan.
+            </p>
           </div>
         </div>
       )}

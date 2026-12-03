@@ -1,12 +1,13 @@
 import prisma from '@/lib/prisma'
-import { ambilPengaturanAbsensi } from '@/lib/absensi'
+import { ambilPengaturanAbsensi, jamKeMenit } from '@/lib/absensi'
 import { adalahHariKerjaTanggal, muatKonteksJadwal } from '@/lib/jadwal'
+import { menitWib } from '@/lib/wib'
 import {
   STATUS_BADAL_DISETUJUI,
   ambilKelompokAktif,
   ambilSlotAktif,
   hitungMingguBulan,
-  jadwalEfektif,
+  jadwalEfektifSemua,
   kelompokUntukPegawai,
   keFormatTanggal,
   slotRegulerUntukKelompok,
@@ -125,6 +126,23 @@ function teksSel(sel: SelRekap): string {
   return teks
 }
 
+function tentukanSlotCatatan(
+  catatan: { jamMasuk: Date | null },
+  slotMinggu: SlotInfo[],
+): SlotInfo | null {
+  if (!slotMinggu.length) return null
+  if (catatan.jamMasuk) {
+    const menit = menitWib(catatan.jamMasuk)
+    const cocok = slotMinggu.find((s) => {
+      const mulai = jamKeMenit(s.jamMulai)
+      const selesai = jamKeMenit(s.jamSelesai)
+      return menit >= mulai && menit <= selesai
+    })
+    if (cocok) return cocok
+  }
+  return slotMinggu[0]
+}
+
 function jamWib(jam: Date | null): string {
   if (!jam) return '-'
   return new Date(jam.getTime() + 7 * 3600 * 1000).toISOString().slice(11, 16)
@@ -186,34 +204,54 @@ export async function rekapSlot(opsi: OpsiRekapSlot): Promise<RekapSlot> {
 
   const baris: BarisRekap[] = pegawai.map((p) => {
     const kelompokPegawai = kelompokUntukPegawai(p, kelompok)
-    const slotPegawai = slotRegulerUntukKelompok(slot, kelompokPegawai?.id ?? null)
     const sel: Record<string, SelRekap> = {}
     const daftarAbsensi = absensiPerPegawai.get(p.id) ?? []
 
-    for (const slotTarget of slotPegawai) {
-      for (let pekan = 1; pekan <= 4; pekan++) {
-        const mingguPekan = minggu.filter((m) => m.pekan === pekan)
-        const selTarget = selKosong()
-        sel[kunciSel(pekan, slotTarget.id)] = selTarget
-
-        for (const m of mingguPekan) {
-          const jadwalMinggu = jadwalEfektif(jadwal, p.id, pekan, m)
-          if (!jadwalMinggu || jadwalMinggu.slotId !== slotTarget.id) continue
-
-          for (const tanggal of m.hari) {
-            if (!adalahHariKerjaTanggal(konteks, tanggal)) continue
-            selTarget.hariEfektif += 1
-            const catatan = daftarAbsensi.find(
-              (a) => a.pegawaiId === p.id && a.tanggal.getTime() === tanggal.getTime(),
-            )
-            if (!catatan) continue
-            if (catatan.status === 'hadir') selTarget.hadir += 1
-            else if (catatan.status === 'telat') selTarget.telat += 1
-            else if (catatan.status === 'izin') selTarget.izin += 1
-            else if (catatan.status === 'sakit') selTarget.sakit += 1
-            else if (catatan.status === 'cuti') selTarget.cuti += 1
-            else if (catatan.status === 'alpa') selTarget.alpa += 1
+    for (let pekan = 1; pekan <= 4; pekan++) {
+      const mingguPekan = minggu.filter((m) => m.pekan === pekan)
+      const slotDitugaskan = new Map<number, SlotInfo>()
+      for (const m of mingguPekan) {
+        for (const j of jadwalEfektifSemua(jadwal, p.id, pekan, m)) {
+          const info = slot.find((s) => s.id === j.slotId)
+          if (info && info.tipe === 'reguler' && info.kelompokId === kelompokPegawai?.id) {
+            slotDitugaskan.set(info.id, info)
           }
+        }
+      }
+
+      for (const slotTarget of slotDitugaskan.values()) {
+        sel[kunciSel(pekan, slotTarget.id)] = selKosong()
+      }
+
+      for (const m of mingguPekan) {
+        const assigned = jadwalEfektifSemua(jadwal, p.id, pekan, m)
+        const slotMinggu = assigned
+          .map((j) => slot.find((s) => s.id === j.slotId))
+          .filter((s): s is SlotInfo => !!s && s.tipe === 'reguler' && s.kelompokId === kelompokPegawai?.id)
+        if (!slotMinggu.length) continue
+
+        const hariKerja = m.hari.filter((t) => adalahHariKerjaTanggal(konteks, t))
+        const catatanMinggu = daftarAbsensi.filter(
+          (a) => a.pegawaiId === p.id && m.hari.some((h) => h.getTime() === a.tanggal.getTime()),
+        )
+
+        for (const slotInfo of slotMinggu) {
+          const selTarget = sel[kunciSel(pekan, slotInfo.id)]
+          if (!selTarget) continue
+          selTarget.hariEfektif += hariKerja.length
+        }
+
+        for (const catatan of catatanMinggu) {
+          const slotTujuan = tentukanSlotCatatan(catatan, slotMinggu)
+          if (!slotTujuan) continue
+          const selTarget = sel[kunciSel(pekan, slotTujuan.id)]
+          if (!selTarget) continue
+          if (catatan.status === 'hadir') selTarget.hadir += 1
+          else if (catatan.status === 'telat') selTarget.telat += 1
+          else if (catatan.status === 'izin') selTarget.izin += 1
+          else if (catatan.status === 'sakit') selTarget.sakit += 1
+          else if (catatan.status === 'cuti') selTarget.cuti += 1
+          else if (catatan.status === 'alpa') selTarget.alpa += 1
         }
       }
     }
@@ -238,7 +276,15 @@ export async function rekapSlot(opsi: OpsiRekapSlot): Promise<RekapSlot> {
     if (!pekanBadal) continue
     const kunci = kunciSel(pekanBadal, b.slotId)
     const selAsli = selPerPegawai.get(b.pengajarAsliId)?.[kunci]
-    const selPengganti = selPerPegawai.get(b.pengajarPenggantiId)?.[kunci]
+    const selPenggantiRow = selPerPegawai.get(b.pengajarPenggantiId)
+    let selPengganti: SelRekap | undefined
+    if (selPenggantiRow) {
+      selPengganti = selPenggantiRow[kunci]
+      if (!selPengganti) {
+        selPengganti = selKosong()
+        selPenggantiRow[kunci] = selPengganti
+      }
+    }
 
     if (selAsli) {
       selAsli.badal.push({

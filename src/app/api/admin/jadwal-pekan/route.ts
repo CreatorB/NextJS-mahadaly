@@ -91,7 +91,7 @@ export async function POST(req: NextRequest) {
     if (!slot) return Response.json(fail('Slot waktu tidak ditemukan.'), { status: 404 })
 
     const aktif = await prisma.jadwalPegawai.findMany({
-      where: { pegawaiId, pekan, isActive: true },
+      where: { pegawaiId, pekan, slotId, isActive: true },
     })
 
     for (const lama of aktif) {

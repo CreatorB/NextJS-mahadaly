@@ -170,6 +170,27 @@ export function jadwalEfektif(
   return cocok.sort((a, b) => b.tanggalEfektif.getTime() - a.tanggalEfektif.getTime())[0]
 }
 
+export function jadwalEfektifSemua(
+  baris: BarisJadwal[],
+  pegawaiId: number,
+  pekan: number,
+  minggu: { mulai: Date; selesai: Date },
+): BarisJadwal[] {
+  const mulai = minggu.mulai.getTime()
+  const selesai = minggu.selesai.getTime()
+  const perSlot = new Map<number, BarisJadwal>()
+  for (const b of baris) {
+    if (b.pegawaiId !== pegawaiId || b.pekan !== pekan || !b.isActive) continue
+    if (b.tanggalEfektif.getTime() > selesai) continue
+    if (b.tanggalBerakhir !== null && b.tanggalBerakhir.getTime() < mulai) continue
+    const lama = perSlot.get(b.slotId)
+    if (!lama || lama.tanggalEfektif.getTime() < b.tanggalEfektif.getTime()) {
+      perSlot.set(b.slotId, b)
+    }
+  }
+  return Array.from(perSlot.values()).sort((a, b) => a.slotId - b.slotId)
+}
+
 export function slotRegulerUntukKelompok(slot: SlotInfo[], kelompokId: number | null): SlotInfo[] {
   return slot
     .filter((s) => s.tipe === TIPE_SLOT_REGULER && s.kelompokId === kelompokId)

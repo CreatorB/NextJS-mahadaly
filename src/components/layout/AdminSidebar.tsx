@@ -97,6 +97,8 @@ export function AdminSidebar({ nama, roleId }: Props) {
           { href: '/admin/absen', label: 'Absen Kerja', icon: ClipboardCheck },
           { href: '/admin/pegawai', label: 'Pegawai', icon: Briefcase },
           { href: '/admin/pengaturan-absensi', label: 'Pengaturan Absen', icon: SlidersHorizontal },
+          { href: '/admin/jadwal', label: 'Jadwal & Slot', icon: CalendarDays },
+          { href: '/admin/badal', label: 'Badal / Pengganti', icon: UserRound },
         ],
       },
       ...(roleId === 1

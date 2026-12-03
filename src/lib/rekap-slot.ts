@@ -109,13 +109,15 @@ function selKosong(): SelRekap {
 function teksSel(sel: SelRekap): string {
   if (sel.hariEfektif === 0 && sel.badal.length === 0) return ''
   const bagian: string[] = []
-  if (sel.hadir) bagian.push(`${sel.hadir}H`)
-  if (sel.telat) bagian.push(`${sel.telat}T`)
-  if (sel.izin) bagian.push(`${sel.izin}I`)
-  if (sel.sakit) bagian.push(`${sel.sakit}S`)
-  if (sel.cuti) bagian.push(`${sel.cuti}C`)
-  if (sel.alpa) bagian.push(`${sel.alpa}A`)
-  if (!bagian.length) bagian.push('0H')
+  if (sel.hariEfektif > 0) {
+    if (sel.hadir) bagian.push(`${sel.hadir}H`)
+    if (sel.telat) bagian.push(`${sel.telat}T`)
+    if (sel.izin) bagian.push(`${sel.izin}I`)
+    if (sel.sakit) bagian.push(`${sel.sakit}S`)
+    if (sel.cuti) bagian.push(`${sel.cuti}C`)
+    if (sel.alpa) bagian.push(`${sel.alpa}A`)
+    if (!bagian.length) bagian.push('0H')
+  }
   let teks = bagian.join(' ')
   for (const b of sel.badal) {
     teks += b.peran === 'asli' ? ` [badal: ${b.namaPengganti}]` : ` [mengganti: ${b.namaAsli}]`
@@ -195,7 +197,7 @@ export async function rekapSlot(opsi: OpsiRekapSlot): Promise<RekapSlot> {
         sel[kunciSel(pekan, slotTarget.id)] = selTarget
 
         for (const m of mingguPekan) {
-          const jadwalMinggu = jadwalEfektif(jadwal, p.id, pekan, m.mulai)
+          const jadwalMinggu = jadwalEfektif(jadwal, p.id, pekan, m)
           if (!jadwalMinggu || jadwalMinggu.slotId !== slotTarget.id) continue
 
           for (const tanggal of m.hari) {

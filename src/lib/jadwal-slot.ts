@@ -154,16 +154,17 @@ export function jadwalEfektif(
   baris: BarisJadwal[],
   pegawaiId: number,
   pekan: number,
-  acuan: Date,
+  minggu: { mulai: Date; selesai: Date },
 ): BarisJadwal | null {
-  const t = acuan.getTime()
+  const mulai = minggu.mulai.getTime()
+  const selesai = minggu.selesai.getTime()
   const cocok = baris.filter(
     (b) =>
       b.pegawaiId === pegawaiId &&
       b.pekan === pekan &&
       b.isActive &&
-      b.tanggalEfektif.getTime() <= t &&
-      (b.tanggalBerakhir === null || b.tanggalBerakhir.getTime() >= t),
+      b.tanggalEfektif.getTime() <= selesai &&
+      (b.tanggalBerakhir === null || b.tanggalBerakhir.getTime() >= mulai),
   )
   if (!cocok.length) return null
   return cocok.sort((a, b) => b.tanggalEfektif.getTime() - a.tanggalEfektif.getTime())[0]

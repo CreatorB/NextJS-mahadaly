@@ -144,8 +144,8 @@ model AbsensiKerja {
 /// titik koordinat ma'had + radius GPS, dan daftar IP Wi-Fi yang diizinkan.
 model PengaturanAbsensi {
   id             Int      @id @default(1)
-  jamMasuk       String   @default("07:00:00") @map("jam_masuk")
-  jamPulang      String   @default("15:00:00") @map("jam_pulang")
+  jamMasuk       String   @default("08:15:00") @map("jam_masuk")
+  jamPulang      String   @default("13:00:00") @map("jam_pulang")
   toleransiMenit Int      @default(5) @map("toleransi_menit")
   latitude       Decimal  @default(-6.3951467) @db.Decimal(10, 7)
   longitude      Decimal  @default(106.9622492) @db.Decimal(10, 7)

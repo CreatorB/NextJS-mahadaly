@@ -179,6 +179,10 @@ INSERT IGNORE INTO `slot_waktu` (`kode`, `nama`, `kelompok_id`, `hari`, `jam_mul
   ('pengajar-jam-4', 'Jam ke 4', @kelompok_pengajar, NULL, '10:45', '11:40', 4, 'reguler'),
   ('zoom-jumat', 'Kelas Zoom Jumat', NULL, 5, '20:00', '21:15', 5, 'zoom_jumat');
 
+ALTER TABLE `pengaturan_absensi`
+  MODIFY COLUMN `jam_masuk` VARCHAR(8) NOT NULL DEFAULT '08:15:00',
+  MODIFY COLUMN `jam_pulang` VARCHAR(8) NOT NULL DEFAULT '13:00:00';
+
 UPDATE `pengaturan_absensi`
 SET `jam_masuk` = '08:15:00', `jam_pulang` = '13:00:00'
 WHERE `id` = 1 AND `jam_masuk` = '07:00:00' AND `jam_pulang` = '15:00:00';

@@ -40,7 +40,7 @@ export function excelXmlMulti(sheets: ExportSheet[]): string {
     const body = sheet.rows
       .map((r) => `<Row>${r.map((v) => cell(v)).join('')}</Row>`)
       .join('\n')
-    const nama = esc(sheet.nama).slice(0, 31) || 'Data'
+    const nama = esc(sheet.nama.slice(0, 31)) || 'Data'
     return `<Worksheet ss:Name="${nama}"><Table>${head}${body}</Table></Worksheet>`
   }
 
@@ -64,8 +64,8 @@ export function csvTextMulti(sheets: ExportSheet[]): string {
   }
   const blok = sheets.map((sheet) => {
     const baris = [
-      ...(sheet.nama ? [sheet.nama] : []),
-      ...sheet.headerRows.map((h) => h.join(',')),
+      ...(sheet.nama ? [esc(sheet.nama)] : []),
+      ...sheet.headerRows.map((h) => h.map(esc).join(',')),
       ...sheet.rows.map((r) => r.map(esc).join(',')),
     ]
     return baris.join('\r\n')
@@ -91,8 +91,8 @@ function escVcard(v: unknown): string {
   return String(v ?? '')
     .replace(/\\/g, '\\\\')
     .replace(/\r?\n/g, '\\n')
-    .replace(/;/g, '\\;')
     .replace(/,/g, '\\,')
+    .replace(/;/g, '\\;')
 }
 
 export function vcfText(cards: VCardInput[]): string {
@@ -103,9 +103,10 @@ export function vcfText(cards: VCardInput[]): string {
       lines.push('VERSION:3.0')
       lines.push(`FN:${escVcard(c.displayName)}`)
       lines.push(`N:${escVcard(c.displayName)};;;;`)
+      if (c.org) lines.push(`ORG:${escVcard(c.org)}`)
+      if (c.nickname) lines.push(`NICKNAME:${escVcard(c.nickname)}`)
       if (c.telepon) lines.push(`TEL;TYPE=CELL:${escVcard(c.telepon)}`)
       if (c.email) lines.push(`EMAIL;TYPE=INTERNET:${escVcard(c.email)}`)
-      if (c.nickname) lines.push(`NICKNAME:${escVcard(c.nickname)}`)
       if (c.catatan) lines.push(`NOTE:${escVcard(c.catatan)}`)
       lines.push('END:VCARD')
       return lines.join('\r\n')
@@ -127,11 +128,10 @@ const STOPWORD = new Set([
  */
 export function suggestPrefix(title: string, date: Date): string {
   const words = String(title ?? '')
-    .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/[^A-Za-z0-9\s]/g, ' ')
     .split(/\s+/)
     .filter(Boolean)
-  const meaningful = words.filter((w) => !STOPWORD.has(w))
+  const meaningful = words.filter((w) => !STOPWORD.has(w.toLowerCase()))
   const picked = (meaningful.length ? meaningful : words).slice(0, 3)
   const initials = picked.map((w) => w[0].toUpperCase()).join('')
   const day = String(date.getDate()).padStart(2, '0')
@@ -140,15 +140,15 @@ export function suggestPrefix(title: string, date: Date): string {
 
 /**
  * Nama kontak hasil export VCF.
- * Format: `{prefix}_{nama}_{tahun}` - bagian yang kosong otomatis dilewati.
- * Contoh: prefix "KUI31", nama "Budi Santoso", tahun "2026" -> "KUI31_Budi Santoso_2026".
+ * Format: `{prefix}_{nama}_{tahun}` — bagian yang kosong otomatis dilewati.
+ * Contoh: prefix "KUI31", nama "Budi Santoso", tahun "2026" → "KUI31_Budi Santoso_2026".
  */
 export function formatContactName(
   nama: string,
   opts: { prefix?: string | null; tahun?: string | null } = {},
 ): string {
-  const tahun = opts.tahun ? String(opts.tahun).trim() : ''
-  const prefix = opts.prefix ? String(opts.prefix).trim() : ''
+  const prefix = (opts.prefix ?? '').trim()
+  const tahun = (opts.tahun ?? '').trim()
   const core = String(nama ?? '').trim()
   return [prefix, core, tahun].filter(Boolean).join('_')
 }

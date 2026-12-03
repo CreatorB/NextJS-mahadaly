@@ -8,6 +8,13 @@ interface PegawaiItem {
   id: number
   nama: string
   jabatan: string | null
+  kelompokId: number | null
+}
+
+interface KelompokItem {
+  id: number
+  kode: string
+  nama: string
 }
 
 interface SesiItem {
@@ -23,6 +30,7 @@ interface SlotItem {
   jamMulai: string
   jamSelesai: string
   tipe: string
+  kelompokId: number | null
   isActive: boolean
 }
 
@@ -60,6 +68,7 @@ interface Props {
   pegawai: PegawaiItem[]
   sesi: SesiItem[]
   slot: SlotItem[]
+  kelompok: KelompokItem[]
   badalAwal: BadalItem[]
 }
 
@@ -69,7 +78,7 @@ const INPUT =
 const TOMBOL =
   'inline-flex items-center gap-1.5 rounded-lg bg-brand-primary px-3 py-2 text-sm font-medium text-white transition hover:opacity-90 disabled:opacity-50'
 
-export function BadalClient({ pegawai, sesi, slot, badalAwal }: Props) {
+export function BadalClient({ pegawai, sesi, slot, kelompok, badalAwal }: Props) {
   const [badal, setBadal] = useState<BadalItem[]>(badalAwal)
   const [ketersediaan, setKetersediaan] = useState<KetersediaanItem[]>([])
   const [loading, setLoading] = useState(false)
@@ -82,7 +91,7 @@ export function BadalClient({ pegawai, sesi, slot, badalAwal }: Props) {
     pengajarPenggantiId: '',
     alasan: '',
     catatan: '',
-    konfirmasiTersedia: true,
+    konfirmasiTersedia: false,
   })
 
   const [cekTanggal, setCekTanggal] = useState(tanggalStringWib())
@@ -205,6 +214,15 @@ export function BadalClient({ pegawai, sesi, slot, badalAwal }: Props) {
 
   const sesiUntukTanggal = sesi.filter((s) => s.tanggal === form.tanggal)
 
+  const kelompokBawaan = kelompok.find((k) => k.kode === 'pegawai') ?? kelompok[0] ?? null
+  const pengajarAsli = pegawai.find((p) => String(p.id) === form.pengajarAsliId) ?? null
+  const kelompokAsli = pengajarAsli ? (pengajarAsli.kelompokId ?? kelompokBawaan?.id ?? null) : null
+  const slotPilihan = slot.filter((s) => {
+    if (!pengajarAsli) return true
+    if (s.tipe === 'zoom_jumat') return true
+    return s.kelompokId === kelompokAsli
+  })
+
   return (
     <div className="space-y-4">
       <div>
@@ -236,7 +254,7 @@ export function BadalClient({ pegawai, sesi, slot, badalAwal }: Props) {
                 onChange={(e) => setForm((f) => ({ ...f, slotId: e.target.value }))}
               >
                 <option value="">-</option>
-                {slot.map((s) => (
+                {slotPilihan.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.nama} ({s.jamMulai}-{s.jamSelesai})
                     {s.tipe === 'zoom_jumat' ? ' - Zoom Jumat' : ''}

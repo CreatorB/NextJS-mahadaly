@@ -21,6 +21,7 @@ interface Body {
 }
 
 const jamRegex = /^([01]\d|2[0-3]):[0-5]\d$/
+const TIPE_SLOT = ['reguler', 'zoom_jumat']
 
 function bersihkan(v: unknown): string {
   return String(v ?? '').trim()
@@ -92,7 +93,14 @@ export async function POST(req: NextRequest) {
 
     const urutan = Number(body.urutan ?? 1) || 1
     const tipe = bersihkan(body.tipe) || 'reguler'
+    if (!TIPE_SLOT.includes(tipe)) {
+      return Response.json(fail('Tipe slot harus reguler atau zoom_jumat.'), { status: 400 })
+    }
     const kelompokId = body.kelompokId ? Number(body.kelompokId) : null
+    if (kelompokId) {
+      const kelompok = await prisma.kelompok.findUnique({ where: { id: kelompokId } })
+      if (!kelompok) return Response.json(fail('Kelompok tidak ditemukan.'), { status: 404 })
+    }
 
     const slot = await prisma.slotWaktu.create({
       data: {
@@ -146,19 +154,33 @@ export async function PATCH(req: NextRequest) {
       return Response.json(fail('Jam selesai harus setelah jam mulai.'), { status: 400 })
     }
 
+    const hariBaru = body.hari !== undefined ? (body.hari == null ? null : Number(body.hari)) : lama.hari
+    if (hariBaru != null && (!Number.isFinite(hariBaru) || hariBaru < 0 || hariBaru > 6)) {
+      return Response.json(fail('Hari harus angka 0-6 (0=Minggu).'), { status: 400 })
+    }
+    const tipeBaru = body.tipe !== undefined ? bersihkan(body.tipe) || lama.tipe : lama.tipe
+    if (!TIPE_SLOT.includes(tipeBaru)) {
+      return Response.json(fail('Tipe slot harus reguler atau zoom_jumat.'), { status: 400 })
+    }
+    const kelompokBaru =
+      body.kelompokId !== undefined
+        ? body.kelompokId
+          ? Number(body.kelompokId)
+          : null
+        : lama.kelompokId
+    if (kelompokBaru) {
+      const kelompok = await prisma.kelompok.findUnique({ where: { id: kelompokBaru } })
+      if (!kelompok) return Response.json(fail('Kelompok tidak ditemukan.'), { status: 404 })
+    }
+
     const data = {
       nama: body.nama !== undefined ? bersihkan(body.nama) || lama.nama : lama.nama,
-      kelompokId:
-        body.kelompokId !== undefined
-          ? body.kelompokId
-            ? Number(body.kelompokId)
-            : null
-          : lama.kelompokId,
-      hari: body.hari !== undefined ? (body.hari == null ? null : Number(body.hari)) : lama.hari,
+      kelompokId: kelompokBaru,
+      hari: hariBaru,
       jamMulai,
       jamSelesai,
       urutan: body.urutan !== undefined ? Number(body.urutan) || lama.urutan : lama.urutan,
-      tipe: body.tipe !== undefined ? bersihkan(body.tipe) || lama.tipe : lama.tipe,
+      tipe: tipeBaru,
       isActive: body.isActive !== undefined ? Boolean(body.isActive) : lama.isActive,
     }
 

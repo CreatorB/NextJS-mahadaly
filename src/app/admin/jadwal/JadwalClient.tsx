@@ -1,7 +1,7 @@
 'use client'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { CalendarDays, Clock, Plus, Save, Trash2, Video } from 'lucide-react'
+import { CalendarDays, Clock, Plus, Save, Trash2, Users, Video } from 'lucide-react'
 import { NAMA_HARI } from '@/lib/hari'
 import { tanggalStringWib } from '@/lib/wib'
 import { ExportLink } from '@/components/admin/ExportButtons'
@@ -76,11 +76,12 @@ const TOMBOL_ABU =
   'inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50'
 
 export function JadwalClient({ pegawai, sesiAwal, slotAwal, kelompokAwal, jadwalAwal }: Props) {
-  const [tab, setTab] = useState<'slot' | 'pekan' | 'zoom'>('slot')
+  const [tab, setTab] = useState<'slot' | 'pekan' | 'zoom' | 'kelompok'>('slot')
   const [slot, setSlot] = useState<SlotItem[]>(slotAwal)
   const [kelompok, setKelompok] = useState<KelompokItem[]>(kelompokAwal)
   const [jadwal, setJadwal] = useState<JadwalItem[]>(jadwalAwal)
   const [sesi, setSesi] = useState<SesiItem[]>(sesiAwal)
+  const [daftarPegawai, setDaftarPegawai] = useState<PegawaiItem[]>(pegawai)
   const [loading, setLoading] = useState(false)
   const [bulan, setBulan] = useState(tanggalStringWib().slice(0, 7))
 
@@ -251,6 +252,29 @@ export function JadwalClient({ pegawai, sesiAwal, slotAwal, kelompokAwal, jadwal
     await muatJadwal()
   }
 
+  const simpanKelompok = async (pegawaiId: number, nilai: string) => {
+    setLoading(true)
+    try {
+      const kelompokId = nilai ? Number(nilai) : null
+      const res = await fetch('/api/admin/kelompok-pegawai', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pegawaiId, kelompokId }),
+      })
+      const data = await res.json()
+      if (!data.success) {
+        toast.error(data.message ?? 'Gagal menyimpan kelompok')
+        return
+      }
+      toast.success(data.message ?? 'Kelompok pegawai disimpan')
+      setDaftarPegawai((list) =>
+        list.map((p) => (p.id === pegawaiId ? { ...p, kelompokId } : p)),
+      )
+    } finally {
+      setLoading(false)
+    }
+  }
+
   const simpanSesi = async () => {
     setLoading(true)
     try {
@@ -350,6 +374,7 @@ export function JadwalClient({ pegawai, sesiAwal, slotAwal, kelompokAwal, jadwal
             ['slot', 'Slot Waktu', Clock],
             ['pekan', 'Jadwal Pekan', CalendarDays],
             ['zoom', 'Kelas Zoom Jumat', Video],
+            ['kelompok', 'Kelompok Pegawai', Users],
           ] as const
         ).map(([key, label, Icon]) => (
           <button
@@ -601,6 +626,65 @@ export function JadwalClient({ pegawai, sesiAwal, slotAwal, kelompokAwal, jadwal
             Perubahan jadwal memakai tanggal efektif hari ini, sehingga rekap bulan yang sudah lewat tidak
             berubah. Baris jadwal lama otomatis ditutup pada tanggal sebelum hari ini.
           </p>
+        </div>
+      )}
+
+      {tab === 'kelompok' && (
+        <div className={KARTU}>
+          <h2 className="mb-3 font-semibold text-gray-800">Kelompok pegawai</h2>
+          <p className="mb-3 text-xs text-gray-500">
+            Setiap kelompok memakai blok slot jam sendiri pada rekap. Pegawai tanpa kelompok
+            dihitung memakai kelompok bawaan {kelompokBawaan?.nama ?? 'Pegawai & Dosen'}.
+          </p>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="border-b border-gray-200 bg-brand-surface">
+                <tr>
+                  {['Nama', 'Jabatan', 'Kelompok', 'Keterangan'].map((h, i) => (
+                    <th key={`${h}-${i}`} className="px-3 py-2 text-left font-semibold text-gray-700">
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {daftarPegawai.length === 0 && (
+                  <tr>
+                    <td colSpan={4} className="px-3 py-4 text-center text-gray-500">
+                      Belum ada pegawai.
+                    </td>
+                  </tr>
+                )}
+                {daftarPegawai.map((p) => {
+                  const terpilih = kelompok.find((k) => k.id === p.kelompokId) ?? null
+                  return (
+                    <tr key={p.id}>
+                      <td className="px-3 py-2 font-medium">{p.nama}</td>
+                      <td className="px-3 py-2">{p.jabatan ?? '-'}</td>
+                      <td className="px-3 py-2">
+                        <select
+                          className={INPUT}
+                          value={p.kelompokId ? String(p.kelompokId) : ''}
+                          disabled={loading}
+                          onChange={(e) => simpanKelompok(p.id, e.target.value)}
+                        >
+                          <option value="">Bawaan ({kelompokBawaan?.nama ?? 'pegawai'})</option>
+                          {kelompok
+                            .filter((k) => k.isActive)
+                            .map((k) => (
+                              <option key={k.id} value={k.id}>
+                                {k.nama}
+                              </option>
+                            ))}
+                        </select>
+                      </td>
+                      <td className="px-3 py-2 text-gray-600">{terpilih?.keterangan ?? '-'}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 

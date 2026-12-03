@@ -4,6 +4,7 @@ import { requireAdminApi } from '@/lib/kias-admin'
 import { fail, ok } from '@/types/api'
 import { catatRiwayat } from '@/lib/riwayat'
 import {
+  STATUS_BADAL_DIAJUKAN,
   STATUS_BADAL_DISETUJUI,
   STATUS_BADAL_DITOLAK,
   STATUS_TERSEDIA,
@@ -136,6 +137,16 @@ export async function POST(req: NextRequest) {
       )
     }
 
+    const status = bersihkan(body.status) || STATUS_BADAL_DISETUJUI
+    if (![STATUS_BADAL_DISETUJUI, STATUS_BADAL_DITOLAK, STATUS_BADAL_DIAJUKAN].includes(status)) {
+      return Response.json(fail('Status badal tidak dikenal.'), { status: 400 })
+    }
+
+    const validasi = await validasiPengganti({ tanggal, slotId, pengajarAsliId, pengajarPenggantiId })
+    if (!validasi.ok) {
+      return Response.json(fail(validasi.pesan ?? 'Pengganti tidak valid.'), { status: 400 })
+    }
+
     if (body.konfirmasiTersedia) {
       await prisma.ketersediaanPengajar.upsert({
         where: {
@@ -155,13 +166,6 @@ export async function POST(req: NextRequest) {
         update: { status: STATUS_TERSEDIA },
       })
     }
-
-    const validasi = await validasiPengganti({ tanggal, slotId, pengajarAsliId, pengajarPenggantiId })
-    if (!validasi.ok) {
-      return Response.json(fail(validasi.pesan ?? 'Pengganti tidak valid.'), { status: 400 })
-    }
-
-    const status = bersihkan(body.status) || STATUS_BADAL_DISETUJUI
 
     const badal = bentrok
       ? await prisma.transaksiBadal.update({
@@ -211,6 +215,12 @@ export async function POST(req: NextRequest) {
 
     return Response.json(ok({ id: badal.id }, 'Transaksi badal disimpan.'))
   } catch (e) {
+    if (e && typeof e === 'object' && 'code' in e && (e as { code?: string }).code === 'P2002') {
+      return Response.json(
+        fail('Sudah ada transaksi badal untuk pengajar asli pada tanggal dan slot itu.'),
+        { status: 400 },
+      )
+    }
     console.error(e)
     return Response.json(fail('Terjadi kesalahan saat menyimpan badal.'), { status: 500 })
   }
@@ -226,7 +236,7 @@ export async function PATCH(req: NextRequest) {
     const status = bersihkan(body.status)
 
     if (!Number.isFinite(id)) return Response.json(fail('Transaksi badal tidak ditemukan.'), { status: 404 })
-    if (![STATUS_BADAL_DISETUJUI, STATUS_BADAL_DITOLAK, 'diajukan'].includes(status)) {
+    if (![STATUS_BADAL_DISETUJUI, STATUS_BADAL_DITOLAK, STATUS_BADAL_DIAJUKAN].includes(status)) {
       return Response.json(fail('Status badal tidak dikenal.'), { status: 400 })
     }
 

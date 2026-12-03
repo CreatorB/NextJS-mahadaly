@@ -119,11 +119,19 @@ function teksSel(sel: SelRekap): string {
     if (sel.alpa) bagian.push(`${sel.alpa}A`)
     if (!bagian.length) bagian.push('0H')
   }
-  let teks = bagian.join(' ')
   for (const b of sel.badal) {
-    teks += b.peran === 'asli' ? ` [badal: ${b.namaPengganti}]` : ` [mengganti: ${b.namaAsli}]`
+    bagian.push(b.peran === 'asli' ? `[badal: ${b.namaPengganti}]` : `[mengganti: ${b.namaAsli}]`)
   }
-  return teks
+  return bagian.join(' ')
+}
+
+interface CatatanSel {
+  tanggalMs: number
+  status: string
+}
+
+function kunciCatatan(pegawaiId: number, pekan: number, slotId: number): string {
+  return `${pegawaiId}:${pekan}:${slotId}`
 }
 
 function tentukanSlotCatatan(
@@ -201,6 +209,7 @@ export async function rekapSlot(opsi: OpsiRekapSlot): Promise<RekapSlot> {
   }
 
   const badalDisetujui = badal.filter((b) => b.status === STATUS_BADAL_DISETUJUI)
+  const catatanSel = new Map<string, CatatanSel[]>()
 
   const baris: BarisRekap[] = pegawai.map((p) => {
     const kelompokPegawai = kelompokUntukPegawai(p, kelompok)
@@ -246,12 +255,10 @@ export async function rekapSlot(opsi: OpsiRekapSlot): Promise<RekapSlot> {
           if (!slotTujuan) continue
           const selTarget = sel[kunciSel(pekan, slotTujuan.id)]
           if (!selTarget) continue
-          if (catatan.status === 'hadir') selTarget.hadir += 1
-          else if (catatan.status === 'telat') selTarget.telat += 1
-          else if (catatan.status === 'izin') selTarget.izin += 1
-          else if (catatan.status === 'sakit') selTarget.sakit += 1
-          else if (catatan.status === 'cuti') selTarget.cuti += 1
-          else if (catatan.status === 'alpa') selTarget.alpa += 1
+          const key = kunciCatatan(p.id, pekan, slotTujuan.id)
+          const list = catatanSel.get(key) ?? []
+          list.push({ tanggalMs: catatan.tanggal.getTime(), status: catatan.status })
+          catatanSel.set(key, list)
         }
       }
     }
@@ -286,6 +293,25 @@ export async function rekapSlot(opsi: OpsiRekapSlot): Promise<RekapSlot> {
       }
     }
 
+    const keyAsli = kunciCatatan(b.pengajarAsliId, pekanBadal, b.slotId)
+    const keyPengganti = kunciCatatan(b.pengajarPenggantiId, pekanBadal, b.slotId)
+    const listAsli = catatanSel.get(keyAsli) ?? []
+    const listPengganti = catatanSel.get(keyPengganti) ?? []
+
+    const sudahDihitung = listPengganti.some((c) => c.tanggalMs === b.tanggal.getTime())
+    if (!sudahDihitung) {
+      const idx = listAsli.findIndex((c) => c.tanggalMs === b.tanggal.getTime())
+      if (idx >= 0 && (listAsli[idx].status === 'hadir' || listAsli[idx].status === 'telat')) {
+        listPengganti.push(listAsli.splice(idx, 1)[0])
+        catatanSel.set(keyAsli, listAsli)
+      } else {
+        listPengganti.push({ tanggalMs: b.tanggal.getTime(), status: 'hadir' })
+      }
+      catatanSel.set(keyPengganti, listPengganti)
+      if (selPengganti) selPengganti.hariEfektif += 1
+      if (selAsli) selAsli.hariEfektif = Math.max(0, selAsli.hariEfektif - 1)
+    }
+
     if (selAsli) {
       selAsli.badal.push({
         tanggal: keFormatTanggal(b.tanggal),
@@ -301,15 +327,20 @@ export async function rekapSlot(opsi: OpsiRekapSlot): Promise<RekapSlot> {
         namaPengganti: b.pengajarPengganti.nama,
         peran: 'pengganti',
       })
-      if (!selPengganti.hariEfektif && selAsli) {
-        selPengganti.hadir = selAsli.hadir
-        selPengganti.telat = selAsli.telat
-        selPengganti.izin = selAsli.izin
-        selPengganti.sakit = selAsli.sakit
-        selPengganti.cuti = selAsli.cuti
-        selPengganti.alpa = selAsli.alpa
-        selPengganti.hariEfektif = selAsli.hariEfektif
-      }
+    }
+  }
+
+  for (const [key, list] of catatanSel) {
+    const [idStr, pekanStr, slotIdStr] = key.split(':')
+    const selTarget = selPerPegawai.get(Number(idStr))?.[`${pekanStr}:${slotIdStr}`]
+    if (!selTarget) continue
+    for (const c of list) {
+      if (c.status === 'hadir') selTarget.hadir += 1
+      else if (c.status === 'telat') selTarget.telat += 1
+      else if (c.status === 'izin') selTarget.izin += 1
+      else if (c.status === 'sakit') selTarget.sakit += 1
+      else if (c.status === 'cuti') selTarget.cuti += 1
+      else if (c.status === 'alpa') selTarget.alpa += 1
     }
   }
 

@@ -115,7 +115,13 @@ export async function POST(req: NextRequest) {
         status,
         catatan: bersihkan(body.catatan) || null,
       },
-      update: { status, catatan: bersihkan(body.catatan) || null },
+      update: {
+        status,
+        catatan:
+          body.catatan !== undefined
+            ? bersihkan(body.catatan) || null
+            : lama?.catatan ?? null,
+      },
     })
 
     await catatRiwayat({

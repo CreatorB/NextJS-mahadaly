@@ -3,7 +3,6 @@ import prisma from '@/lib/prisma'
 export const MAKS_PEKAN = 4
 export const TIPE_SLOT_REGULER = 'reguler'
 export const TIPE_SLOT_ZOOM_JUMAT = 'zoom_jumat'
-export const HARI_JUMAT = 5
 export const KODE_KELOMPOK_BAWAAN = 'pegawai'
 
 export const STATUS_BADAL_DIAJUKAN = 'diajukan'
@@ -90,10 +89,6 @@ export function hitungMingguBulan(bulan: string): MingguBulan[] {
   return hasil
 }
 
-export function tanggalDalamBulan(tanggal: Date, bulan: string): boolean {
-  return tanggal.toISOString().slice(0, 7) === bulan
-}
-
 export function keFormatTanggal(tanggal: Date): string {
   return tanggal.toISOString().slice(0, 10)
 }
@@ -112,15 +107,13 @@ export async function ambilKelompokAktif(): Promise<KelompokInfo[]> {
   }))
 }
 
-export async function ambilSlotAktif(ops?: { termasukZoom?: boolean }): Promise<SlotInfo[]> {
+export async function ambilSlotAktif(): Promise<SlotInfo[]> {
   const baris = await prisma.slotWaktu.findMany({
     where: { isActive: true },
     include: { kelompok: true },
     orderBy: [{ urutan: 'asc' }, { id: 'asc' }],
   })
-  return baris
-    .filter((s) => (ops?.termasukZoom === false ? s.tipe !== TIPE_SLOT_ZOOM_JUMAT : true))
-    .map((s) => ({
+  return baris.map((s) => ({
       id: s.id,
       kode: s.kode,
       nama: s.nama,
@@ -130,9 +123,9 @@ export async function ambilSlotAktif(ops?: { termasukZoom?: boolean }): Promise<
       jamMulai: s.jamMulai,
       jamSelesai: s.jamSelesai,
       urutan: s.urutan,
-      tipe: s.tipe,
-      isActive: s.isActive,
-    }))
+    tipe: s.tipe,
+    isActive: s.isActive,
+  }))
 }
 
 export function kelompokBawaan(kelompok: KelompokInfo[]): KelompokInfo | null {
@@ -148,26 +141,6 @@ export function kelompokUntukPegawai(
     if (cocok) return cocok
   }
   return kelompokBawaan(kelompok)
-}
-
-export function jadwalEfektif(
-  baris: BarisJadwal[],
-  pegawaiId: number,
-  pekan: number,
-  minggu: { mulai: Date; selesai: Date },
-): BarisJadwal | null {
-  const mulai = minggu.mulai.getTime()
-  const selesai = minggu.selesai.getTime()
-  const cocok = baris.filter(
-    (b) =>
-      b.pegawaiId === pegawaiId &&
-      b.pekan === pekan &&
-      b.isActive &&
-      b.tanggalEfektif.getTime() <= selesai &&
-      (b.tanggalBerakhir === null || b.tanggalBerakhir.getTime() >= mulai),
-  )
-  if (!cocok.length) return null
-  return cocok.sort((a, b) => b.tanggalEfektif.getTime() - a.tanggalEfektif.getTime())[0]
 }
 
 export function jadwalEfektifSemua(
@@ -195,10 +168,6 @@ export function slotRegulerUntukKelompok(slot: SlotInfo[], kelompokId: number | 
   return slot
     .filter((s) => s.tipe === TIPE_SLOT_REGULER && s.kelompokId === kelompokId)
     .sort((a, b) => a.urutan - b.urutan || a.id - b.id)
-}
-
-export function slotZoom(slot: SlotInfo[]): SlotInfo | null {
-  return slot.find((s) => s.tipe === TIPE_SLOT_ZOOM_JUMAT) ?? null
 }
 
 export interface HasilValidasiPengganti {

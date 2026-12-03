@@ -102,7 +102,6 @@ export async function POST(req: NextRequest) {
           where: { id: lama.id },
           data: {
             tanggalBerakhir: new Date(tanggalEfektif.getTime() - 86400000),
-            isActive: false,
           },
         })
       }
@@ -164,7 +163,6 @@ export async function DELETE(req: NextRequest) {
         where: { id: lama.id },
         data: {
           tanggalBerakhir: new Date(sampai.getTime() - 86400000),
-          isActive: false,
         },
       })
     }

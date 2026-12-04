@@ -14,7 +14,10 @@ export default async function AdminJadwalPage() {
     prisma.sesiKelas.findMany({
       orderBy: [{ tanggal: 'desc' }],
       take: 60,
-      include: { pengajar: { select: { nama: true } } },
+      include: {
+        pengajar: { select: { nama: true } },
+        slot: { select: { tipe: true } },
+      },
     }),
     prisma.slotWaktu.findMany({
       include: { kelompok: true },
@@ -36,6 +39,7 @@ export default async function AdminJadwalPage() {
       }))}
       sesiAwal={sesi.map((s) => ({
         id: s.id,
+        isZoom: s.slot?.tipe === 'zoom_jumat' || (s.jamMulai === '20:00' && s.jamSelesai === '21:15'),
         tanggal: s.tanggal.toISOString().slice(0, 10),
         jamMulai: s.jamMulai,
         jamSelesai: s.jamSelesai,

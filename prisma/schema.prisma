@@ -91,11 +91,19 @@ model Pegawai {
   jamMasuk         String?   @map("jam_masuk")
   jamPulang        String?   @map("jam_pulang")
   toleransiMenit   Int?      @map("toleransi_menit")
+  /// Kelompok pegawai untuk pemilihan slot waktu (NULL = kelompok bawaan).
+  kelompokId       Int?      @map("kelompok_id")
+  kelompok         Kelompok? @relation(fields: [kelompokId], references: [id], onDelete: SetNull)
   isActive         Boolean   @default(true) @map("is_active")
   absenDaring      Boolean   @default(false) @map("absen_daring")
   absensi          AbsensiKerja[]
   pengajuan        Pengajuan[]
   jadwalShift      JadwalShift[]
+  jadwalPekan      JadwalPegawai[]
+  sesiKelas        SesiKelas[]
+  ketersediaan     KetersediaanPengajar[]
+  badalSebagaiAsli TransaksiBadal[] @relation("badalAsli")
+  badalSebagaiPengganti TransaksiBadal[] @relation("badalPengganti")
   riwayatAbsensi   RiwayatAbsensi[]
   createdAt        DateTime  @default(now()) @map("created_at")
   updatedAt        DateTime  @updatedAt @map("updated_at")
@@ -136,8 +144,8 @@ model AbsensiKerja {
 /// titik koordinat ma'had + radius GPS, dan daftar IP Wi-Fi yang diizinkan.
 model PengaturanAbsensi {
   id             Int      @id @default(1)
-  jamMasuk       String   @default("07:00:00") @map("jam_masuk")
-  jamPulang      String   @default("15:00:00") @map("jam_pulang")
+  jamMasuk       String   @default("08:15:00") @map("jam_masuk")
+  jamPulang      String   @default("13:00:00") @map("jam_pulang")
   toleransiMenit Int      @default(5) @map("toleransi_menit")
   latitude       Decimal  @default(-6.3951467) @db.Decimal(10, 7)
   longitude      Decimal  @default(106.9622492) @db.Decimal(10, 7)
@@ -198,6 +206,141 @@ model HariLibur {
   createdAt DateTime @default(now()) @map("created_at")
 
   @@map("hari_libur")
+}
+
+model Kelompok {
+  id         Int        @id @default(autoincrement())
+  kode       String     @unique
+  nama       String
+  keterangan String?    @db.Text
+  isActive   Boolean    @default(true) @map("is_active")
+  slotWaktu  SlotWaktu[]
+  pegawai    Pegawai[]
+  createdAt  DateTime   @default(now()) @map("created_at")
+  updatedAt  DateTime   @updatedAt @map("updated_at")
+
+  @@map("kelompok")
+}
+
+model SlotWaktu {
+  id            Int                   @id @default(autoincrement())
+  kode          String                @unique
+  nama          String
+  kelompokId    Int?                  @map("kelompok_id")
+  kelompok      Kelompok?             @relation(fields: [kelompokId], references: [id], onDelete: SetNull)
+  hari          Int?
+  jamMulai      String                @map("jam_mulai")
+  jamSelesai    String                @map("jam_selesai")
+  urutan        Int                   @default(1)
+  tipe          String                @default("reguler")
+  isActive      Boolean               @default(true) @map("is_active")
+  jadwal        JadwalPegawai[]
+  sesi          SesiKelas[]
+  ketersediaan  KetersediaanPengajar[]
+  badal         TransaksiBadal[]
+  createdAt     DateTime              @default(now()) @map("created_at")
+  updatedAt     DateTime              @updatedAt @map("updated_at")
+
+  @@index([kelompokId])
+  @@index([isActive])
+  @@map("slot_waktu")
+}
+
+model JadwalPegawai {
+  id              Int       @id @default(autoincrement())
+  pegawaiId       Int       @map("pegawai_id")
+  pegawai         Pegawai   @relation(fields: [pegawaiId], references: [id], onDelete: Cascade)
+  pekan           Int
+  slotId          Int       @map("slot_id")
+  slot            SlotWaktu @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  tanggalEfektif  DateTime  @map("tanggal_efektif") @db.Date
+  tanggalBerakhir DateTime? @map("tanggal_berakhir") @db.Date
+  isActive        Boolean   @default(true) @map("is_active")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  @@unique([pegawaiId, pekan, slotId, tanggalEfektif])
+  @@index([pegawaiId])
+  @@index([tanggalEfektif])
+  @@map("jadwal_pegawai")
+}
+
+model SesiKelas {
+  id         Int        @id @default(autoincrement())
+  tanggal    DateTime   @db.Date
+  slotId     Int?       @map("slot_id")
+  slot       SlotWaktu? @relation(fields: [slotId], references: [id], onDelete: SetNull)
+  jamMulai   String     @map("jam_mulai")
+  jamSelesai String     @map("jam_selesai")
+  materi     String
+  pengajarId Int?       @map("pengajar_id")
+  pengajar   Pegawai?   @relation(fields: [pengajarId], references: [id], onDelete: SetNull)
+  prodi      String?
+  kelas      String?
+  status     String     @default("terjadwal")
+  catatan    String?    @db.Text
+  badal      TransaksiBadal[]
+  createdAt  DateTime   @default(now()) @map("created_at")
+  updatedAt  DateTime   @updatedAt @map("updated_at")
+
+  @@index([tanggal])
+  @@index([pengajarId])
+  @@map("sesi_kelas")
+}
+
+model KetersediaanPengajar {
+  id        Int       @id @default(autoincrement())
+  pegawaiId Int       @map("pegawai_id")
+  pegawai   Pegawai   @relation(fields: [pegawaiId], references: [id], onDelete: Cascade)
+  tanggal   DateTime  @db.Date
+  slotId    Int       @map("slot_id")
+  slot      SlotWaktu @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  status    String    @default("pending")
+  catatan   String?   @db.Text
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  @@unique([pegawaiId, tanggal, slotId])
+  @@index([tanggal])
+  @@map("ketersediaan_pengajar")
+}
+
+model TransaksiBadal {
+  id                  Int        @id @default(autoincrement())
+  tanggal             DateTime   @db.Date
+  slotId              Int        @map("slot_id")
+  slot                SlotWaktu  @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  sesiId              Int?       @map("sesi_id")
+  sesi                SesiKelas? @relation(fields: [sesiId], references: [id], onDelete: SetNull)
+  pengajarAsliId      Int        @map("pengajar_asli_id")
+  pengajarAsli        Pegawai    @relation("badalAsli", fields: [pengajarAsliId], references: [id], onDelete: Cascade)
+  pengajarPenggantiId Int        @map("pengajar_pengganti_id")
+  pengajarPengganti   Pegawai    @relation("badalPengganti", fields: [pengajarPenggantiId], references: [id], onDelete: Cascade)
+  alasan              String     @db.Text
+  status              String     @default("diajukan")
+  catatan             String?    @db.Text
+  createdById         Int?       @map("created_by_id")
+  createdAt           DateTime   @default(now()) @map("created_at")
+  updatedAt           DateTime   @updatedAt @map("updated_at")
+
+  @@unique([tanggal, slotId, pengajarAsliId])
+  @@index([tanggal])
+  @@index([pengajarPenggantiId])
+  @@map("transaksi_badal")
+}
+
+model LogExportAbsensi {
+  id          Int      @id @default(autoincrement())
+  tipe        String
+  bulan       String?
+  format      String?
+  jumlahBaris Int      @map("jumlah_baris")
+  actorId     Int?     @map("actor_id")
+  actorNama   String?  @map("actor_nama")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@map("log_export_absensi")
 }
 
 /// Pengajuan izin / sakit / cuti oleh staf, menunggu persetujuan admin.

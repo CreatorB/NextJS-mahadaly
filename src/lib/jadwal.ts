@@ -124,58 +124,30 @@ export function jamKerjaUntuk(
   pegawai: PegawaiJadwal,
   tanggal: Date,
 ): JamKerjaEfektif {
-  // 1. Jam manual pegawai (paling tinggi prioritasnya).
-  if (pegawai.jamMasuk && pegawai.jamPulang) {
-    return {
-      jamMasuk: pegawai.jamMasuk,
-      jamPulang: pegawai.jamPulang,
-      toleransiMenit: pegawai.toleransiMenit ?? konteks.pengaturan.toleransiMenit,
-      jamIstirahatMulai: null,
-      jamIstirahatSelesai: null,
-      sumber: 'manual',
-      namaShift: 'Jam manual',
-    }
-  }
-
-  // 2. Shift dari jadwal mingguan pegawai.
+  // Shift dari jadwal mingguan pegawai, lalu shift default.
   const hari = indexHari(tanggal)
   const shiftId = konteks.jadwalByPegawai.get(pegawai.id)?.get(hari)
   const shift = shiftId ? konteks.shiftById.get(shiftId) : undefined
-  if (shift) {
-    return {
-      jamMasuk: shift.jamMasuk,
-      jamPulang: shift.jamPulang,
-      toleransiMenit: shift.toleransiMenit,
-      jamIstirahatMulai: shift.jamIstirahatMulai,
-      jamIstirahatSelesai: shift.jamIstirahatSelesai,
-      sumber: 'shift',
-      namaShift: shift.nama,
-    }
-  }
+  const dasar = shift ?? konteks.shiftDefault
 
-  // 3. Shift default.
-  if (konteks.shiftDefault) {
-    const s = konteks.shiftDefault
-    return {
-      jamMasuk: s.jamMasuk,
-      jamPulang: s.jamPulang,
-      toleransiMenit: s.toleransiMenit,
-      jamIstirahatMulai: s.jamIstirahatMulai,
-      jamIstirahatSelesai: s.jamIstirahatSelesai,
-      sumber: 'shift',
-      namaShift: s.nama,
-    }
-  }
+  // Jam manual pegawai menang per field; field yang kosong diambil dari shift/global.
+  const jamMasuk = pegawai.jamMasuk ?? dasar?.jamMasuk ?? konteks.pengaturan.jamMasuk
+  const jamPulang = pegawai.jamPulang ?? dasar?.jamPulang ?? konteks.pengaturan.jamPulang
+  const toleransiMenit =
+    pegawai.toleransiMenit ?? dasar?.toleransiMenit ?? konteks.pengaturan.toleransiMenit
+  const jamIstirahatMulai = dasar?.jamIstirahatMulai ?? null
+  const jamIstirahatSelesai = dasar?.jamIstirahatSelesai ?? null
+  const adaJamManual =
+    Boolean(pegawai.jamMasuk) || Boolean(pegawai.jamPulang) || pegawai.toleransiMenit != null
 
-  // 4. Jam kerja global.
   return {
-    jamMasuk: konteks.pengaturan.jamMasuk,
-    jamPulang: konteks.pengaturan.jamPulang,
-    toleransiMenit: konteks.pengaturan.toleransiMenit,
-    jamIstirahatMulai: null,
-    jamIstirahatSelesai: null,
-    sumber: 'global',
-    namaShift: null,
+    jamMasuk,
+    jamPulang,
+    toleransiMenit,
+    jamIstirahatMulai,
+    jamIstirahatSelesai,
+    sumber: adaJamManual ? 'manual' : dasar ? 'shift' : 'global',
+    namaShift: adaJamManual ? 'Jam manual' : (dasar?.nama ?? null),
   }
 }
 

@@ -115,8 +115,8 @@ export async function ambilPengaturanAbsensi(): Promise<PengaturanAbsensi> {
   const row = await prisma.pengaturanAbsensi.findUnique({ where: { id: 1 } })
   if (!row) {
     return {
-      jamMasuk: '07:00:00',
-      jamPulang: '15:00:00',
+      jamMasuk: '08:15:00',
+      jamPulang: '13:00:00',
       toleransiMenit: 5,
       latitude: -6.3951467,
       longitude: 106.9622492,

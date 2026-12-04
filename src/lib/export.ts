@@ -10,9 +10,19 @@
 
 export type ExportCell = string | number
 
+export interface ExportSheet {
+  nama: string
+  headerRows: string[][]
+  rows: ExportCell[][]
+}
+
 /* ------------------------------------------------------------------ Excel */
 
 export function excelXml(sheetName: string, header: string[], rows: ExportCell[][]): string {
+  return excelXmlMulti([{ nama: sheetName, headerRows: [header], rows }])
+}
+
+export function excelXmlMulti(sheets: ExportSheet[]): string {
   const esc = (v: unknown) =>
     String(v ?? '')
       .replace(/&/g, '&amp;')
@@ -23,26 +33,44 @@ export function excelXml(sheetName: string, header: string[], rows: ExportCell[]
   const cell = (v: ExportCell, style = '') =>
     `<Cell${style}><Data ss:Type="${typeof v === 'number' && isFinite(v) ? 'Number' : 'String'}">${esc(v)}</Data></Cell>`
 
-  const head = `<Row>${header.map((h) => cell(h, ' ss:StyleID="h"')).join('')}</Row>`
-  const body = rows.map((r) => `<Row>${r.map((v) => cell(v)).join('')}</Row>`).join('\n')
-  const sheet = esc(sheetName).slice(0, 31) || 'Data'
+  const worksheet = (sheet: ExportSheet) => {
+    const head = sheet.headerRows
+      .map((h) => `<Row>${h.map((v) => cell(v, ' ss:StyleID="h"')).join('')}</Row>`)
+      .join('')
+    const body = sheet.rows
+      .map((r) => `<Row>${r.map((v) => cell(v)).join('')}</Row>`)
+      .join('\n')
+    const nama = esc(sheet.nama.slice(0, 31)) || 'Data'
+    return `<Worksheet ss:Name="${nama}"><Table>${head}${body}</Table></Worksheet>`
+  }
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <?mso-application progid="Excel.Sheet"?>
 <Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
 <Styles><Style ss:ID="h"><Font ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#00367C" ss:Pattern="Solid"/></Style></Styles>
-<Worksheet ss:Name="${sheet}"><Table>${head}${body}</Table></Worksheet></Workbook>`
+${sheets.map(worksheet).join('\n')}</Workbook>`
 }
 
 /* -------------------------------------------------------------------- CSV */
 
 export function csvText(header: string[], rows: ExportCell[][]): string {
+  return csvTextMulti([{ nama: '', headerRows: [header], rows }])
+}
+
+export function csvTextMulti(sheets: ExportSheet[]): string {
   const esc = (v: ExportCell) => {
     const s = String(v ?? '')
     return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
   }
-  // BOM UTF-8 di depan → Excel lokal (Indonesia) membuka CSV dengan rapi
-  return '\uFEFF' + [header.join(','), ...rows.map((r) => r.map(esc).join(','))].join('\r\n')
+  const blok = sheets.map((sheet) => {
+    const baris = [
+      ...(sheet.nama ? [esc(sheet.nama)] : []),
+      ...sheet.headerRows.map((h) => h.map(esc).join(',')),
+      ...sheet.rows.map((r) => r.map(esc).join(',')),
+    ]
+    return baris.join('\r\n')
+  })
+  return '﻿' + blok.join('\r\n\r\n')
 }
 
 /* ------------------------------------------------------------------- vCard */

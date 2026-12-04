@@ -322,7 +322,7 @@ export function PegawaiClient({ data }: { data: BarisPegawai[] }) {
                       jamPulang: bulkJamPulang,
                     })
                   }
-                  disabled={!bulkJamMasuk || !bulkJamPulang}
+                  disabled={!bulkJamMasuk && !bulkJamPulang}
                   className="rounded-lg bg-brand-primary px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
                 >
                   Terapkan
@@ -605,7 +605,8 @@ export function PegawaiClient({ data }: { data: BarisPegawai[] }) {
               </div>
               <div className="flex flex-col gap-1">
                 <label className="text-sm font-medium text-gray-700" htmlFor="f-jm">
-                  Jam Masuk <span className="text-xs text-gray-500">(kosong = global)</span>
+                  Jam Masuk{' '}
+                  <span className="text-xs text-gray-500">(status telat; kosong = global)</span>
                 </label>
                 <input
                   id="f-jm"
@@ -617,7 +618,8 @@ export function PegawaiClient({ data }: { data: BarisPegawai[] }) {
               </div>
               <div className="flex flex-col gap-1">
                 <label className="text-sm font-medium text-gray-700" htmlFor="f-jp">
-                  Jam Pulang <span className="text-xs text-gray-500">(kosong = global)</span>
+                  Jam Pulang{' '}
+                  <span className="text-xs text-gray-500">(kosong = global)</span>
                 </label>
                 <input
                   id="f-jp"

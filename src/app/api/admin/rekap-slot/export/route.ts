@@ -52,37 +52,43 @@ export async function GET(req: NextRequest) {
       })
     }
 
-    sheets.push({
-      nama: 'Kelas Zoom Jumat',
-      headerRows: [
-        [
-          'Tanggal',
-          'Pekan',
-          'Jam',
-          'Materi',
-          'Pengajar',
-          'Prodi',
-          'Kelas',
-          'Status',
-          'Kehadiran',
-          'Badal',
-          'Catatan',
-        ],
-      ],
-      rows: rekap.zoom.map((z) => [
-        z.tanggal,
-        z.pekan,
-        `${z.jamMulai}-${z.jamSelesai}`,
-        z.materi,
-        z.pengajar,
-        z.prodi ?? '-',
-        z.kelas ?? '-',
-        z.status,
-        z.kehadiran,
-        z.badal ?? '-',
-        z.catatan ?? '-',
-      ]),
-    })
+    const headerSesi = [
+      'Tanggal',
+      'Pekan',
+      'Jam',
+      'Materi',
+      'Pengajar',
+      'Prodi',
+      'Kelas',
+      'Status',
+      'Kehadiran',
+      'Badal',
+      'Catatan',
+    ]
+
+    for (const [nama, isi] of [
+      ['Kelas Zoom Jumat', rekap.zoom.filter((z) => z.isZoom)],
+      ['Sesi Kelas', rekap.zoom.filter((z) => !z.isZoom)],
+    ] as const) {
+      if (!isi.length) continue
+      sheets.push({
+        nama,
+        headerRows: [headerSesi],
+        rows: isi.map((z) => [
+          z.tanggal,
+          z.pekan,
+          `${z.jamMulai}-${z.jamSelesai}`,
+          z.materi,
+          z.pengajar,
+          z.prodi ?? '-',
+          z.kelas ?? '-',
+          z.status,
+          z.kehadiran,
+          z.badal ?? '-',
+          z.catatan ?? '-',
+        ]),
+      })
+    }
 
     sheets.push({
       nama: 'Badal',

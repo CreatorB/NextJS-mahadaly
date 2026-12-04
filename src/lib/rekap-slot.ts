@@ -54,6 +54,7 @@ export interface BarisZoom {
   id: number
   tanggal: string
   pekan: number
+  isZoom: boolean
   jamMulai: string
   jamSelesai: string
   materi: string
@@ -197,7 +198,7 @@ export async function rekapSlot(opsi: OpsiRekapSlot): Promise<RekapSlot> {
 
   const sesi = await prisma.sesiKelas.findMany({
     where: { tanggal: { gte: awalBulan, lte: akhirBulan } },
-    include: { pengajar: { select: { nama: true } } },
+    include: { pengajar: { select: { nama: true } }, slot: { select: { tipe: true } } },
     orderBy: [{ tanggal: 'asc' }, { jamMulai: 'asc' }],
   })
 
@@ -364,6 +365,7 @@ export async function rekapSlot(opsi: OpsiRekapSlot): Promise<RekapSlot> {
       id: s.id,
       tanggal: keFormatTanggal(s.tanggal),
       pekan,
+      isZoom: s.slot?.tipe === 'zoom_jumat' || (s.jamMulai === '20:00' && s.jamSelesai === '21:15'),
       jamMulai: s.jamMulai,
       jamSelesai: s.jamSelesai,
       materi: s.materi,

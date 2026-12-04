@@ -35,6 +35,14 @@ export interface PengajuanView {
   alasanVerifikasi: string | null
 }
 
+export interface JadwalView {
+  jamMulai: string
+  jamSelesai: string
+  judul: string
+  sub: string | null
+  daring: boolean
+}
+
 interface Props {
   nama: string
   jabatan: string | null
@@ -43,6 +51,7 @@ interface Props {
   riwayat: BarisAbsensi[]
   pengajuan: PengajuanView[]
   absenDaring: boolean
+  jadwal: JadwalView[]
 }
 
 type Metode = 'gps' | 'wifi' | 'daring'
@@ -100,6 +109,7 @@ export function AbsenClient({
   riwayat,
   pengajuan,
   absenDaring,
+  jadwal,
 }: Props) {
   const router = useRouter()
   const [metode, setMetode] = useState<Metode>('gps')
@@ -324,6 +334,33 @@ export function AbsenClient({
               </p>
             </div>
           </div>
+        )}
+      </div>
+
+      <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+        <h2 className="font-semibold text-gray-900">Jadwal hari ini</h2>
+        {jadwal.length === 0 ? (
+          <p className="mt-2 text-sm text-gray-500">Tidak ada jadwal hari ini.</p>
+        ) : (
+          <ul className="mt-3 space-y-2">
+            {jadwal.map((j, i) => (
+              <li
+                key={`${j.jamMulai}-${j.judul}-${i}`}
+                className="flex flex-wrap items-center gap-3 rounded-xl bg-brand-surface px-3 py-2"
+              >
+                <span className="text-sm font-semibold text-gray-900">
+                  {j.jamMulai}-{j.jamSelesai}
+                </span>
+                <span className="text-sm text-gray-800">{j.judul}</span>
+                {j.sub ? <span className="text-xs text-gray-500">{j.sub}</span> : null}
+                {j.daring ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-brand-primary/10 px-2 py-0.5 text-xs font-medium text-brand-primary">
+                    <Video className="h-3 w-3" /> Daring
+                  </span>
+                ) : null}
+              </li>
+            ))}
+          </ul>
         )}
       </div>
 

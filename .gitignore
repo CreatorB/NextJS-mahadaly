@@ -67,3 +67,15 @@ logs/
 /test_login_localhost.mjs
 /test_*.mjs
 /login_*.mjs
+
+work/secrets/*
+!work/secrets/README.md
+!work/secrets/*.example
+.env
+.env.*
+!.env.example
+
+# konfigurasi agen tidak ikut repo
+CLAUDE.md
+.claude/
+.cursor/

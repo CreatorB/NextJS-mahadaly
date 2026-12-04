@@ -4,7 +4,9 @@ import { redirect } from 'next/navigation'
 import { ambilPegawaiDariUserId } from '@/lib/pegawai'
 import { ambilPengaturanAbsensi, tanggalHariIniWib } from '@/lib/absensi'
 import { muatKonteksJadwal, jamKerjaUntuk } from '@/lib/jadwal'
-import { AbsenClient, type BarisAbsensi, type PengajuanView } from './AbsenClient'
+import { hitungMingguBulan, jadwalEfektifSemua, type BarisJadwal } from '@/lib/jadwal-slot'
+import { tanggalStringWib } from '@/lib/wib'
+import { AbsenClient, type BarisAbsensi, type JadwalView, type PengajuanView } from './AbsenClient'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Absen Kerja — Ma\'had Aly' }
@@ -40,6 +42,56 @@ export default async function AbsenPage() {
       take: 30,
     }),
   ])
+
+  const mingguBulan = hitungMingguBulan(tanggalStringWib().slice(0, 7))
+  const mingguIni = mingguBulan.find((m) => m.hari.some((h) => h.getTime() === hariIni.getTime()))
+
+  const [sesiHariIni, jadwalPegawai] = await Promise.all([
+    prisma.sesiKelas.findMany({
+      where: { pengajarId: pegawai.id, tanggal: hariIni },
+      include: { slot: true },
+      orderBy: [{ jamMulai: 'asc' }],
+    }),
+    prisma.jadwalPegawai.findMany({
+      where: { pegawaiId: pegawai.id, isActive: true },
+      select: {
+        id: true,
+        pegawaiId: true,
+        pekan: true,
+        slotId: true,
+        tanggalEfektif: true,
+        tanggalBerakhir: true,
+        isActive: true,
+      },
+    }),
+  ])
+
+  const barisJadwal = jadwalPegawai as BarisJadwal[]
+  const slotIds = mingguIni
+    ? jadwalEfektifSemua(barisJadwal, pegawai.id, mingguIni.pekan, mingguIni).map((j) => j.slotId)
+    : []
+  const slotTerpakai = slotIds.length
+    ? await prisma.slotWaktu.findMany({ where: { id: { in: slotIds } } })
+    : []
+
+  const jadwalView: JadwalView[] = [
+    ...sesiHariIni.map((s) => ({
+      jamMulai: s.jamMulai.slice(0, 5),
+      jamSelesai: s.jamSelesai.slice(0, 5),
+      judul: s.materi,
+      sub: s.kelas ?? null,
+      daring: s.slot?.tipe === 'zoom_jumat',
+    })),
+    ...slotTerpakai
+      .filter((s) => s.tipe === 'reguler')
+      .map((s) => ({
+        jamMulai: s.jamMulai.slice(0, 5),
+        jamSelesai: s.jamSelesai.slice(0, 5),
+        judul: s.nama,
+        sub: null,
+        daring: false,
+      })),
+  ].sort((a, b) => a.jamMulai.localeCompare(b.jamMulai) || a.judul.localeCompare(b.judul))
 
   // Jam kerja efektif hari ini (manual > shift per hari > shift default > global).
   const konteks = await muatKonteksJadwal(pengaturan, { dari: hariIni, sampai: hariIni })
@@ -83,6 +135,7 @@ export default async function AbsenPage() {
       riwayat={rows.map(keBaris)}
       pengajuan={daftarPengajuan.map(kePengajuan)}
       absenDaring={pegawai.absenDaring}
+      jadwal={jadwalView}
     />
   )
 }

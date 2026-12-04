@@ -28,9 +28,12 @@ export async function GET(req: NextRequest) {
     const session = await requireAdminApi(req)
     if (!session) return Response.json(fail('Akses ditolak'), { status: 401 })
 
-    const pegawaiId = Number(req.nextUrl.searchParams.get('pegawaiId'))
+    const paramPegawai = req.nextUrl.searchParams.get('pegawaiId')
+    const pegawaiId = paramPegawai === null ? null : Number(paramPegawai)
     const jadwal = await prisma.jadwalPegawai.findMany({
-      where: { ...(Number.isFinite(pegawaiId) ? { pegawaiId } : {}) },
+      where: {
+        ...(pegawaiId !== null && Number.isFinite(pegawaiId) && pegawaiId > 0 ? { pegawaiId } : {}),
+      },
       include: { slot: true, pegawai: { select: { nama: true } } },
       orderBy: [{ pegawaiId: 'asc' }, { pekan: 'asc' }, { slotId: 'asc' }, { tanggalEfektif: 'desc' }],
     })

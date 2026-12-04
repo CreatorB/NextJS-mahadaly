@@ -111,14 +111,14 @@ export async function POST(req: NextRequest) {
         jamPulang: body.jamPulang,
         toleransiMenit: body.toleransiMenit,
       })
-      if (!contoh.jamMasuk || !contoh.jamPulang) {
-        return Response.json(fail('Jam masuk dan jam pulang wajib diisi.'), { status: 400 })
+      if (!contoh.jamMasuk && !contoh.jamPulang) {
+        return Response.json(fail('Isi minimal jam masuk atau jam pulang.'), { status: 400 })
       }
       const hasil = await prisma.pegawai.updateMany({
         where: { id: { in: ids } },
         data: {
-          jamMasuk: contoh.jamMasuk,
-          jamPulang: contoh.jamPulang,
+          jamMasuk: contoh.jamMasuk || null,
+          jamPulang: contoh.jamPulang || null,
           toleransiMenit: contoh.toleransiMenit,
         },
       })

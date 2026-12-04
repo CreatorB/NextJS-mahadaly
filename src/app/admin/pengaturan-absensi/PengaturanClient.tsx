@@ -307,6 +307,10 @@ export function PengaturanClient({ awal, shift, hariLibur, pegawai, jadwal }: Pr
             <Clock className="h-5 w-5 text-brand-primary" />
             <h2 className="font-semibold text-gray-900">Jam Kerja Global</h2>
           </div>
+          <p className="mb-4 text-xs text-gray-500">
+            Jam ini dipakai pegawai yang tidak punya jam sendiri di Data Pegawai dan tidak punya
+            shift harian. Status telat selalu mengikuti jam kerja masing-masing pegawai.
+          </p>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1">
               <label className="text-sm font-medium text-gray-700" htmlFor="p-masuk">Jam Masuk</label>

@@ -240,6 +240,7 @@ export async function rekapSlot(opsi: OpsiRekapSlot): Promise<RekapSlot> {
         const slotMinggu = assigned
           .map((j) => slot.find((s) => s.id === j.slotId))
           .filter((s): s is SlotInfo => !!s && s.tipe === 'reguler' && s.kelompokId === kelompokPegawai?.id)
+          .sort((a, b) => jamKeMenit(a.jamMulai) - jamKeMenit(b.jamMulai) || a.id - b.id)
         if (!slotMinggu.length) continue
 
         const hariKerja = m.hari.filter((t) => adalahHariKerjaTanggal(konteks, t))

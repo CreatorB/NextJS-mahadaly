@@ -18,6 +18,8 @@ interface Body {
   dari?: string
   sampai?: string
   ids?: number[]
+  /** true = hanya hitung dan laporkan, tanpa menulis. */
+  dryRun?: boolean
 }
 
 interface Perubahan {
@@ -104,22 +106,24 @@ export async function POST(req: NextRequest) {
     const statusBaru = statusByJamMasuk(b.jamMasuk, pengaturan)
     if (statusBaru === b.status) continue
 
-    await prisma.absensiKerja.update({
-      where: { id: b.id },
-      data: { status: statusBaru },
-    })
+    if (!body.dryRun) {
+      await prisma.absensiKerja.update({
+        where: { id: b.id },
+        data: { status: statusBaru },
+      })
 
-    await catatRiwayat({
-      aksi: 'hitung-ulang-status',
-      entitas: 'absensi',
-      entitasId: b.id,
-      pegawaiId: b.pegawaiId,
-      sebelum: { status: b.status },
-      sesudah: { status: statusBaru },
-      keterangan: `Status dihitung ulang dari jam kerja ${jamKerja.jamMasuk}-${jamKerja.jamPulang} (${jamKerja.namaShift ?? jamKerja.sumber})`,
-      actorId: session.userId,
-      actorNama: session.nama,
-    })
+      await catatRiwayat({
+        aksi: 'hitung-ulang-status',
+        entitas: 'absensi',
+        entitasId: b.id,
+        pegawaiId: b.pegawaiId,
+        sebelum: { status: b.status },
+        sesudah: { status: statusBaru },
+        keterangan: `Status dihitung ulang dari jam kerja ${jamKerja.jamMasuk}-${jamKerja.jamPulang} (${jamKerja.namaShift ?? jamKerja.sumber})`,
+        actorId: session.userId,
+        actorNama: session.nama,
+      })
+    }
 
     perubahan.push({
       id: b.id,
@@ -134,8 +138,10 @@ export async function POST(req: NextRequest) {
 
   return Response.json(
     ok(
-      { diperiksa: baris.length, diubah: perubahan.length, perubahan },
-      `${perubahan.length} dari ${baris.length} catatan absensi dihitung ulang.`,
+      { diperiksa: baris.length, diubah: perubahan.length, perubahan, dryRun: Boolean(body.dryRun) },
+      body.dryRun
+        ? `${perubahan.length} dari ${baris.length} catatan akan berubah (dry run, belum ditulis).`
+        : `${perubahan.length} dari ${baris.length} catatan absensi dihitung ulang.`,
     ),
   )
 }

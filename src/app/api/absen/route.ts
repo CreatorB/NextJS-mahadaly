@@ -66,7 +66,7 @@ export async function POST(req: NextRequest) {
     const tanggal = tanggalHariIniWib(now)
 
     // Jam kerja efektif: jam manual pegawai > jadwal shift per hari >
-    // shift default > jam kerja global.
+    // slot per pekan > shift default > jam kerja global.
     const konteks = await muatKonteksJadwal(global, { dari: tanggal, sampai: tanggal })
     const jamKerja = jamKerjaUntuk(konteks, pegawai, tanggal)
     const pengaturan = pengaturanEfektif(global, {

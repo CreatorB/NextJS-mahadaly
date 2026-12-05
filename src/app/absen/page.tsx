@@ -93,7 +93,7 @@ export default async function AbsenPage() {
       })),
   ].sort((a, b) => a.jamMulai.localeCompare(b.jamMulai) || a.judul.localeCompare(b.judul))
 
-  // Jam kerja efektif hari ini (manual > shift per hari > shift default > global).
+  // Jam kerja efektif hari ini (manual > shift per hari > slot per pekan > shift default > global).
   const konteks = await muatKonteksJadwal(pengaturan, { dari: hariIni, sampai: hariIni })
   const jamKerja = jamKerjaUntuk(konteks, pegawai, hariIni)
 

@@ -6,7 +6,7 @@
  * tanpa absen), rekap per pegawai, serta rekap bulanan untuk payroll.
  *
  * Jam kerja efektif tiap baris mengikuti urutan: jam manual pegawai ->
- * jadwal shift per hari -> shift default -> jam kerja global.
+ * jadwal shift per hari -> slot per pekan -> shift default -> jam kerja global.
  */
 
 import prisma from '@/lib/prisma'
@@ -108,6 +108,7 @@ async function muatData(
     jamMasuk: string | null
     jamPulang: string | null
     toleransiMenit: number | null
+    kelompokId: number | null
   }>
   rows: Array<{
     id: number
@@ -128,6 +129,7 @@ async function muatData(
       jamMasuk: string | null
       jamPulang: string | null
       toleransiMenit: number | null
+      kelompokId: number | null
     }
   }>
 }> {
@@ -152,6 +154,7 @@ async function muatData(
             jamMasuk: true,
             jamPulang: true,
             toleransiMenit: true,
+            kelompokId: true,
           },
         },
       },
@@ -170,6 +173,7 @@ async function muatData(
         jamMasuk: true,
         jamPulang: true,
         toleransiMenit: true,
+        kelompokId: true,
       },
     }),
   ])

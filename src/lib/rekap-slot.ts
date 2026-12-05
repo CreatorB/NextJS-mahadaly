@@ -136,20 +136,22 @@ function kunciCatatan(pegawaiId: number, pekan: number, slotId: number): string 
 }
 
 function tentukanSlotCatatan(
-  catatan: { jamMasuk: Date | null },
+  catatan: { jamMasuk: Date | null; jamPulang: Date | null },
   slotMinggu: SlotInfo[],
-): SlotInfo | null {
-  if (!slotMinggu.length) return null
-  if (catatan.jamMasuk) {
-    const menit = menitWib(catatan.jamMasuk)
-    const cocok = slotMinggu.find((s) => {
-      const mulai = jamKeMenit(s.jamMulai)
-      const selesai = jamKeMenit(s.jamSelesai)
-      return menit >= mulai && menit <= selesai
-    })
-    if (cocok) return cocok
-  }
-  return slotMinggu[0]
+): SlotInfo[] {
+  if (!slotMinggu.length) return []
+  if (!catatan.jamMasuk) return [slotMinggu[0]]
+
+  let mulai = menitWib(catatan.jamMasuk)
+  let selesai = catatan.jamPulang ? menitWib(catatan.jamPulang) : mulai
+  if (selesai < mulai) [mulai, selesai] = [selesai, mulai]
+
+  const cakupan = slotMinggu.filter((s) => {
+    const slotMulai = jamKeMenit(s.jamMulai)
+    const slotSelesai = jamKeMenit(s.jamSelesai)
+    return mulai <= slotSelesai && selesai >= slotMulai
+  })
+  return cakupan.length ? cakupan : [slotMinggu[0]]
 }
 
 function jamWib(jam: Date | null): string {
@@ -238,6 +240,7 @@ export async function rekapSlot(opsi: OpsiRekapSlot): Promise<RekapSlot> {
         const slotMinggu = assigned
           .map((j) => slot.find((s) => s.id === j.slotId))
           .filter((s): s is SlotInfo => !!s && s.tipe === 'reguler' && s.kelompokId === kelompokPegawai?.id)
+          .sort((a, b) => jamKeMenit(a.jamMulai) - jamKeMenit(b.jamMulai) || a.id - b.id)
         if (!slotMinggu.length) continue
 
         const hariKerja = m.hari.filter((t) => adalahHariKerjaTanggal(konteks, t))
@@ -252,14 +255,14 @@ export async function rekapSlot(opsi: OpsiRekapSlot): Promise<RekapSlot> {
         }
 
         for (const catatan of catatanMinggu) {
-          const slotTujuan = tentukanSlotCatatan(catatan, slotMinggu)
-          if (!slotTujuan) continue
-          const selTarget = sel[kunciSel(pekan, slotTujuan.id)]
-          if (!selTarget) continue
-          const key = kunciCatatan(p.id, pekan, slotTujuan.id)
-          const list = catatanSel.get(key) ?? []
-          list.push({ tanggalMs: catatan.tanggal.getTime(), status: catatan.status })
-          catatanSel.set(key, list)
+          for (const slotTujuan of tentukanSlotCatatan(catatan, slotMinggu)) {
+            const selTarget = sel[kunciSel(pekan, slotTujuan.id)]
+            if (!selTarget) continue
+            const key = kunciCatatan(p.id, pekan, slotTujuan.id)
+            const list = catatanSel.get(key) ?? []
+            list.push({ tanggalMs: catatan.tanggal.getTime(), status: catatan.status })
+            catatanSel.set(key, list)
+          }
         }
       }
     }

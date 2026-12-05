@@ -1,16 +1,26 @@
 /**
- * Jadwal kerja: shift, jadwal mingguan per pegawai, dan hari libur.
+ * Jadwal kerja: shift, jadwal mingguan per pegawai, jadwal slot per pekan, dan hari libur.
  *
  * Urutan berlaku jam kerja efektif untuk seorang pegawai pada tanggal tertentu:
  *   1. Jam manual pegawai (jam_masuk / jam_pulang di tabel `pegawai`).
  *   2. Shift dari jadwal mingguan pegawai (tabel `jadwal_shift`).
- *   3. Shift default (pengaturan absensi).
- *   4. Jam kerja global (pengaturan absensi).
+ *   3. Slot waktu yang ditugaskan pada pekan tersebut (jadwal_pegawai + slot_waktu).
+ *   4. Shift default (pengaturan absensi).
+ *   5. Jam kerja global (pengaturan absensi).
  */
 
 import prisma from '@/lib/prisma'
 import type { PengaturanAbsensi } from '@/lib/absensi'
-import { indexHari } from '@/lib/absensi'
+import { indexHari, jamKeMenit } from '@/lib/absensi'
+import {
+  TIPE_SLOT_REGULER,
+  hitungMingguBulan,
+  jadwalEfektifSemua,
+  kelompokUntukPegawai,
+  type BarisJadwal,
+  type KelompokInfo,
+  type SlotInfo,
+} from '@/lib/jadwal-slot'
 
 export interface ShiftInfo {
   id: number
@@ -27,6 +37,7 @@ export interface PegawaiJadwal {
   jamMasuk: string | null
   jamPulang: string | null
   toleransiMenit: number | null
+  kelompokId: number | null
 }
 
 export interface JamKerjaEfektif {
@@ -35,7 +46,7 @@ export interface JamKerjaEfektif {
   toleransiMenit: number
   jamIstirahatMulai: string | null
   jamIstirahatSelesai: string | null
-  sumber: 'manual' | 'shift' | 'global'
+  sumber: 'manual' | 'shift' | 'jadwal' | 'global'
   namaShift: string | null
 }
 
@@ -47,6 +58,9 @@ export interface KonteksJadwal {
   jadwalByPegawai: Map<number, Map<number, number>>
   /** timestamp tanggal (UTC tengah malam) -> nama hari libur */
   hariLibur: Map<number, string>
+  kelompok: KelompokInfo[]
+  slotById: Map<number, SlotInfo>
+  jadwalSlot: BarisJadwal[]
 }
 
 function keShiftInfo(s: {
@@ -70,14 +84,14 @@ function keShiftInfo(s: {
 }
 
 /**
- * Muat seluruh data jadwal (shift, jadwal pegawai, hari libur) untuk satu
- * periode. Dipanggil sekali per permintaan rekap agar tidak query berulang.
+ * Muat seluruh data jadwal (shift, jadwal pegawai, slot per pekan, hari libur)
+ * untuk satu periode. Dipanggil sekali per permintaan rekap agar tidak query berulang.
  */
 export async function muatKonteksJadwal(
   pengaturan: PengaturanAbsensi,
   opsi?: { dari?: Date; sampai?: Date },
 ): Promise<KonteksJadwal> {
-  const [shifts, jadwals, liburs] = await Promise.all([
+  const [shifts, jadwals, liburs, kelompok, slotWaktu, jadwalSlot] = await Promise.all([
     prisma.shift.findMany({ where: { isActive: true }, orderBy: { nama: 'asc' } }),
     prisma.jadwalShift.findMany(),
     prisma.hariLibur.findMany({
@@ -90,6 +104,20 @@ export async function muatKonteksJadwal(
               },
             }
           : undefined,
+    }),
+    prisma.kelompok.findMany({ where: { isActive: true }, orderBy: { id: 'asc' } }),
+    prisma.slotWaktu.findMany({
+      where: { isActive: true },
+      orderBy: [{ urutan: 'asc' }, { id: 'asc' }],
+    }),
+    prisma.jadwalPegawai.findMany({
+      where: {
+        isActive: true,
+        ...(opsi?.sampai ? { tanggalEfektif: { lte: opsi.sampai } } : {}),
+        ...(opsi?.dari
+          ? { OR: [{ tanggalBerakhir: null }, { tanggalBerakhir: { gte: opsi.dari } }] }
+          : {}),
+      },
     }),
   ])
 
@@ -113,7 +141,73 @@ export async function muatKonteksJadwal(
     ? (shiftById.get(pengaturan.defaultShiftId) ?? null)
     : null
 
-  return { pengaturan, shiftDefault, shiftById, jadwalByPegawai, hariLibur }
+  const slotById = new Map<number, SlotInfo>()
+  for (const s of slotWaktu) {
+    slotById.set(s.id, {
+      id: s.id,
+      kode: s.kode,
+      nama: s.nama,
+      kelompokId: s.kelompokId,
+      kelompokNama: null,
+      hari: s.hari,
+      jamMulai: s.jamMulai,
+      jamSelesai: s.jamSelesai,
+      urutan: s.urutan,
+      tipe: s.tipe,
+      isActive: s.isActive,
+    })
+  }
+
+  const daftarKelompok: KelompokInfo[] = kelompok.map((k) => ({
+    id: k.id,
+    kode: k.kode,
+    nama: k.nama,
+    keterangan: k.keterangan,
+    isActive: k.isActive,
+  }))
+
+  return {
+    pengaturan,
+    shiftDefault,
+    shiftById,
+    jadwalByPegawai,
+    hariLibur,
+    kelompok: daftarKelompok,
+    slotById,
+    jadwalSlot: jadwalSlot as BarisJadwal[],
+  }
+}
+
+/**
+ * Slot waktu yang ditugaskan ke pegawai pada tanggal tertentu.
+ *
+ * Pekan dihitung sama seperti rekap per jam: minggu berjalan mulai Senin, dan
+ * minggu ke-5 dipetakan ke Pekan 1. Baris jadwal hanya berlaku bila rentang
+ * efektifnya beririsan dengan minggu tersebut.
+ */
+export function slotUntukTanggal(
+  konteks: KonteksJadwal,
+  pegawai: PegawaiJadwal,
+  tanggal: Date,
+): SlotInfo[] {
+  const bulan = `${tanggal.getUTCFullYear()}-${String(tanggal.getUTCMonth() + 1).padStart(2, '0')}`
+  const minggu = hitungMingguBulan(bulan).find((m) =>
+    m.hari.some((h) => h.getTime() === tanggal.getTime()),
+  )
+  if (!minggu) return []
+
+  const kelompok = kelompokUntukPegawai(pegawai, konteks.kelompok)
+  const baris = jadwalEfektifSemua(konteks.jadwalSlot, pegawai.id, minggu.pekan, minggu)
+  const slot = baris
+    .map((b) => konteks.slotById.get(b.slotId))
+    .filter(
+      (s): s is SlotInfo =>
+        !!s && s.tipe === TIPE_SLOT_REGULER && s.kelompokId === kelompok?.id,
+    )
+
+  return slot.sort(
+    (a, b) => jamKeMenit(a.jamMulai) - jamKeMenit(b.jamMulai) || a.id - b.id,
+  )
 }
 
 /**
@@ -124,21 +218,53 @@ export function jamKerjaUntuk(
   pegawai: PegawaiJadwal,
   tanggal: Date,
 ): JamKerjaEfektif {
-  // Shift dari jadwal mingguan pegawai, lalu shift default.
+  // Shift dari jadwal mingguan pegawai, lalu slot per pekan, lalu shift default.
   const hari = indexHari(tanggal)
   const shiftId = konteks.jadwalByPegawai.get(pegawai.id)?.get(hari)
   const shift = shiftId ? konteks.shiftById.get(shiftId) : undefined
-  const dasar = shift ?? konteks.shiftDefault
+  const slot = shift ? [] : slotUntukTanggal(konteks, pegawai, tanggal)
 
-  // Jam manual pegawai menang per field; field yang kosong diambil dari shift/global.
-  const jamMasuk = pegawai.jamMasuk ?? dasar?.jamMasuk ?? konteks.pengaturan.jamMasuk
-  const jamPulang = pegawai.jamPulang ?? dasar?.jamPulang ?? konteks.pengaturan.jamPulang
+  const slotTerakhir = slot.reduce<SlotInfo | null>(
+    (terakhir, s) =>
+      !terakhir || jamKeMenit(s.jamSelesai) > jamKeMenit(terakhir.jamSelesai) ? s : terakhir,
+    null,
+  )
+
+  const jamMasukDasar = shift
+    ? shift.jamMasuk
+    : slot.length
+      ? slot[0].jamMulai
+      : (konteks.shiftDefault?.jamMasuk ?? null)
+  const jamPulangDasar = shift
+    ? shift.jamPulang
+    : slotTerakhir
+      ? slotTerakhir.jamSelesai
+      : (konteks.shiftDefault?.jamPulang ?? null)
+  const toleransiDasar = shift
+    ? shift.toleransiMenit
+    : slot.length
+      ? (konteks.shiftDefault?.toleransiMenit ?? konteks.pengaturan.toleransiMenit)
+      : (konteks.shiftDefault?.toleransiMenit ?? null)
+  const jamIstirahatMulai = shift?.jamIstirahatMulai ?? null
+  const jamIstirahatSelesai = shift?.jamIstirahatSelesai ?? null
+
+  // Jam manual pegawai menang per field; field yang kosong diambil dari shift/slot/global.
+  const jamMasuk = pegawai.jamMasuk ?? jamMasukDasar ?? konteks.pengaturan.jamMasuk
+  const jamPulang = pegawai.jamPulang ?? jamPulangDasar ?? konteks.pengaturan.jamPulang
   const toleransiMenit =
-    pegawai.toleransiMenit ?? dasar?.toleransiMenit ?? konteks.pengaturan.toleransiMenit
-  const jamIstirahatMulai = dasar?.jamIstirahatMulai ?? null
-  const jamIstirahatSelesai = dasar?.jamIstirahatSelesai ?? null
+    pegawai.toleransiMenit ?? toleransiDasar ?? konteks.pengaturan.toleransiMenit
   const adaJamManual =
     Boolean(pegawai.jamMasuk) || Boolean(pegawai.jamPulang) || pegawai.toleransiMenit != null
+
+  const sumber: JamKerjaEfektif['sumber'] = adaJamManual
+    ? 'manual'
+    : shift
+      ? 'shift'
+      : slot.length
+        ? 'jadwal'
+        : konteks.shiftDefault
+          ? 'shift'
+          : 'global'
 
   return {
     jamMasuk,
@@ -146,8 +272,14 @@ export function jamKerjaUntuk(
     toleransiMenit,
     jamIstirahatMulai,
     jamIstirahatSelesai,
-    sumber: adaJamManual ? 'manual' : dasar ? 'shift' : 'global',
-    namaShift: adaJamManual ? 'Jam manual' : (dasar?.nama ?? null),
+    sumber,
+    namaShift: adaJamManual
+      ? 'Jam manual'
+      : shift
+        ? shift.nama
+        : slot.length
+          ? slot.map((s) => s.nama).join(', ')
+          : (konteks.shiftDefault?.nama ?? null),
   }
 }
 

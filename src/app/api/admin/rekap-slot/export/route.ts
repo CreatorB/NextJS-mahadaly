@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
 const LEGENDA =
-  'H=hadir T=telat I=izin S=sakit C=cuti A=alpa | [badal: nama dosen pengganti] [mengganti: nama pengajar asli]'
+  'H=hadir T=telat I=izin S=sakit C=cuti A=alpa | [badal: nama dosen pengganti] [mengganti: nama pengajar asli] | satu catatan absensi dihitung pada setiap jam yang tercakup kehadirannya'
 
 export async function GET(req: NextRequest) {
   try {

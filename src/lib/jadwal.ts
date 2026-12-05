@@ -61,6 +61,8 @@ export interface KonteksJadwal {
   kelompok: KelompokInfo[]
   slotById: Map<number, SlotInfo>
   jadwalSlot: BarisJadwal[]
+  /** Cache slot per (pegawai, pekan, awal minggu, hari). */
+  slotCache: Map<string, SlotInfo[]>
 }
 
 function keShiftInfo(s: {
@@ -175,6 +177,7 @@ export async function muatKonteksJadwal(
     kelompok: daftarKelompok,
     slotById,
     jadwalSlot: jadwalSlot as BarisJadwal[],
+    slotCache: new Map<string, SlotInfo[]>(),
   }
 }
 
@@ -196,18 +199,26 @@ export function slotUntukTanggal(
   )
   if (!minggu) return []
 
+  const kunci = `${pegawai.id}|${minggu.pekan}|${minggu.mulai.getTime()}|${indexHari(tanggal)}`
+  const tersimpan = konteks.slotCache.get(kunci)
+  if (tersimpan) return tersimpan
+
   const kelompok = kelompokUntukPegawai(pegawai, konteks.kelompok)
+  const hari = indexHari(tanggal)
   const baris = jadwalEfektifSemua(konteks.jadwalSlot, pegawai.id, minggu.pekan, minggu)
   const slot = baris
     .map((b) => konteks.slotById.get(b.slotId))
     .filter(
       (s): s is SlotInfo =>
-        !!s && s.tipe === TIPE_SLOT_REGULER && s.kelompokId === kelompok?.id,
+        !!s &&
+        s.tipe === TIPE_SLOT_REGULER &&
+        s.kelompokId === kelompok?.id &&
+        (s.hari === null || s.hari === hari),
     )
+    .sort((a, b) => jamKeMenit(a.jamMulai) - jamKeMenit(b.jamMulai) || a.id - b.id)
 
-  return slot.sort(
-    (a, b) => jamKeMenit(a.jamMulai) - jamKeMenit(b.jamMulai) || a.id - b.id,
-  )
+  konteks.slotCache.set(kunci, slot)
+  return slot
 }
 
 /**
@@ -245,8 +256,10 @@ export function jamKerjaUntuk(
     : slot.length
       ? (konteks.shiftDefault?.toleransiMenit ?? konteks.pengaturan.toleransiMenit)
       : (konteks.shiftDefault?.toleransiMenit ?? null)
-  const jamIstirahatMulai = shift?.jamIstirahatMulai ?? null
-  const jamIstirahatSelesai = shift?.jamIstirahatSelesai ?? null
+  const jamIstirahatMulai =
+    shift?.jamIstirahatMulai ?? konteks.shiftDefault?.jamIstirahatMulai ?? null
+  const jamIstirahatSelesai =
+    shift?.jamIstirahatSelesai ?? konteks.shiftDefault?.jamIstirahatSelesai ?? null
 
   // Jam manual pegawai menang per field; field yang kosong diambil dari shift/slot/global.
   const jamMasuk = pegawai.jamMasuk ?? jamMasukDasar ?? konteks.pengaturan.jamMasuk

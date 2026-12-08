@@ -5,7 +5,9 @@
     { "id": "kias", "label": "Program KIAS" },
     { "id": "psb", "label": "Pendaftaran (PSB)" },
     { "id": "profil", "label": "Halaman Profil" },
-    { "id": "footer", "label": "Footer" }
+    { "id": "footer", "label": "Footer" },
+    { "id": "program", "label": "Halaman Program" },
+    { "id": "galeri", "label": "Galeri Foto" }
   ],
   "tipe": [
     { "id": "teks", "label": "Teks pendek" },
@@ -151,7 +153,24 @@
     { "key": "footer.linkProfil", "label": "Footer - Link Profil", "tipe": "teks", "grup": "footer", "nilai": "Profil Ma'had Aly" },
     { "key": "footer.linkBerita", "label": "Footer - Link Berita", "tipe": "teks", "grup": "footer", "nilai": "Berita & Kabar Kegiatan" },
     { "key": "footer.linkEvents", "label": "Footer - Link Event", "tipe": "teks", "grup": "footer", "nilai": "Event & Kajian" },
-    { "key": "footer.tahun", "label": "Footer - Tahun hak cipta", "tipe": "teks", "grup": "footer", "nilai": "2024" }
+    { "key": "footer.tahun", "label": "Footer - Tahun hak cipta", "tipe": "teks", "grup": "footer", "nilai": "2024" },
+
+    { "key": "program.kias.judul", "label": "Program KIAS - Judul profil program", "tipe": "teks", "grup": "program", "nilai": "Profil Program KIAS" },
+    { "key": "program.kias.ringkasan", "label": "Program KIAS - Ringkasan profil program", "tipe": "textarea", "grup": "program", "nilai": "Kursus Ilmu Arab & Syar'i (KIAS) Ma'had Aly Imam Asy-Syathiby: paket belajar bertahap - mulai dari dasar baca tulis Al-Qur'an dan Ilmu Tajwid, lanjut ke Bahasa Arab & Takmili, hingga membaca kitab ilmu syar'i. Tanpa syarat ijazah, untuk ikhwan & akhwat." },
+    { "key": "program.kias.pengajar.judul", "label": "Program KIAS - Judul pengajar", "tipe": "teks", "grup": "program", "nilai": "Tenaga Pengajar KIAS" },
+    { "key": "program.kias.pengajar.subjudul", "label": "Program KIAS - Subjudul pengajar", "tipe": "teks", "grup": "program", "nilai": "Ustadz-ustadz yang mengajar di KIAS, beserta jabatan dan posisinya." },
+    { "key": "program.kias.info.judul", "label": "Program KIAS - Judul info lengkap", "tipe": "teks", "grup": "program", "nilai": "Info Lengkap KIAS" },
+    { "key": "program.kias.info.subjudul", "label": "Program KIAS - Subjudul info lengkap", "tipe": "teks", "grup": "program", "nilai": "Profil, kurikulum, tujuan, program, dan pembiayaan KIAS." },
+
+    { "key": "program.hki.judul", "label": "Program HKI - Judul profil program", "tipe": "teks", "grup": "program", "nilai": "Profil Ma'had Aly (HKI)" },
+    { "key": "program.hki.ringkasan", "label": "Program HKI - Ringkasan profil program", "tipe": "textarea", "grup": "program", "nilai": "Prodi Hukum Keluarga Islam (HKI) Ma'had Aly Imam Asy-Syathiby: 4 tahun (8 semester) dengan sistem halaqah ilmiah dan talaqqi kitab. Kurikulum berbasis KKNI - tahfizh & ilmu Al-Qur'an, ilmu alat (bahasa Arab dan turats), ilmu ushul & fiqih, serta pembinaan ilmiah." },
+    { "key": "program.hki.pengajar.judul", "label": "Program HKI - Judul pengajar", "tipe": "teks", "grup": "program", "nilai": "Tenaga Pengajar HKI" },
+    { "key": "program.hki.pengajar.subjudul", "label": "Program HKI - Subjudul pengajar", "tipe": "teks", "grup": "program", "nilai": "Ustadz-ustadz yang mengajar di Prodi HKI, beserta jabatan dan posisinya." },
+    { "key": "program.hki.info.judul", "label": "Program HKI - Judul info lengkap", "tipe": "teks", "grup": "program", "nilai": "Info Lengkap Ma'had Aly" },
+    { "key": "program.hki.info.subjudul", "label": "Program HKI - Subjudul info lengkap", "tipe": "teks", "grup": "program", "nilai": "Visi, misi, tujuan, kurikulum, dan biaya Ma'had Aly." },
+
+    { "key": "galeri.judul", "label": "Judul galeri foto", "tipe": "teks", "grup": "galeri", "nilai": "Galeri Foto" },
+    { "key": "galeri.subjudul", "label": "Subjudul galeri foto", "tipe": "teks", "grup": "galeri", "nilai": "Dokumentasi kegiatan dan fasilitas Ma'had Aly Imam Asy-Syathiby." }
   ],
   "daftar": [
     {
@@ -160,7 +179,8 @@
       "itemLabel": "Nama Pengajar",
       "helper": "Nama ustadz/ustadzah yang tampil di beranda.",
       "fields": [
-        { "name": "judul", "label": "Nama", "tipe": "teks", "required": true }
+        { "name": "judul", "label": "Nama", "tipe": "teks", "required": true },
+        { "name": "deskripsi", "label": "Jabatan / Posisi", "tipe": "teks" }
       ]
     },
     {
@@ -216,18 +236,37 @@
       "fields": [
         { "name": "judul", "label": "Butir fitur", "tipe": "teks", "required": true }
       ]
+    },
+    {
+      "grup": "galeri",
+      "label": "Galeri Foto",
+      "itemLabel": "Foto",
+      "helper": "Foto dokumentasi. Isi tautan foto (https://...) ATAU unggah berkas gambar. Kalau berkas diunggah, kolom tautan boleh dikosongkan.",
+      "fields": [
+        { "name": "judul", "label": "Judul foto", "tipe": "teks", "required": true },
+        { "name": "deskripsi", "label": "Keterangan", "tipe": "textarea" },
+        { "name": "url", "label": "Tautan foto", "tipe": "url" },
+        { "name": "fileUrl", "label": "Berkas gambar", "tipe": "file" },
+        { "name": "fileName", "label": "Nama berkas", "tipe": "teks" }
+      ]
     }
   ],
   "seedItem": [
-    { "grup": "pengajar", "judul": "Ust. Dr. Muhammad Yasir, M.A.", "urutan": 1 },
-    { "grup": "pengajar", "judul": "Ust. Mukhadasin, M.Pd.", "urutan": 2 },
-    { "grup": "pengajar", "judul": "Ust. Rahmat H. Bachtiar, B.A., M.Pd.", "urutan": 3 },
-    { "grup": "pengajar", "judul": "Ust. Muhammad Irfandi, B.A., M.A.", "urutan": 4 },
-    { "grup": "pengajar", "judul": "Ust. Dr. Cecep Rahmat, Lc., M.Ag.", "urutan": 5 },
-    { "grup": "pengajar", "judul": "Ust. Cecep Nurrohman, B.A., M.A.", "urutan": 6 },
-    { "grup": "pengajar", "judul": "Ust. Irham Maulana, B.A., M.H.", "urutan": 7 },
-    { "grup": "pengajar", "judul": "Ust. Derma Permana, B.A.", "urutan": 8 },
-    { "grup": "pengajar", "judul": "Ust. Zahir Al-Minangkabawi", "urutan": 9 },
+    { "grup": "pengajar", "judul": "Ustadz Badru Salam, L.c.", "deskripsi": "Pembina", "urutan": 1 },
+    { "grup": "pengajar", "judul": "Ust. Dr. Muhammad Yasir, M.A.", "deskripsi": "Mudir", "urutan": 2 },
+    { "grup": "pengajar", "judul": "Ust. Zahirman Edri", "deskripsi": "Ketua Kabag Pengembangan Kurikulum", "urutan": 3 },
+    { "grup": "pengajar", "judul": "Ust. Irham Maulana, B.A., M.H.", "deskripsi": "Anggota Kabag Pengembangan Kurikulum", "urutan": 4 },
+    { "grup": "pengajar", "judul": "Ust. Dr. Cecep Rahmat, Lc., M.Ag.", "deskripsi": "Anggota Kabag Pengembangan Kurikulum", "urutan": 5 },
+    { "grup": "pengajar", "judul": "Ust. Cecep Nurrohman, B.A., M.A.", "deskripsi": "Anggota Kabag Pengembangan Kurikulum", "urutan": 6 },
+    { "grup": "pengajar", "judul": "Ust. Derma Permana, B.A.", "deskripsi": "Anggota Kabag Pengembangan Kurikulum", "urutan": 7 },
+    { "grup": "pengajar", "judul": "Ust. Mukhadasin, M.Pd.", "deskripsi": "Kepegawaian", "urutan": 8 },
+    { "grup": "pengajar", "judul": "Bapak Drs. Muliadi", "deskripsi": "Kesekretariatan", "urutan": 9 },
+    { "grup": "pengajar", "judul": "Bapak Yudi Jamaludin, S.Pd.", "deskripsi": "Kesekretariatan", "urutan": 10 },
+    { "grup": "pengajar", "judul": "Akh. Agung, S.T.", "deskripsi": "Keuangan", "urutan": 11 },
+    { "grup": "pengajar", "judul": "Windi Zulfianto Askot", "deskripsi": "Keuangan", "urutan": 12 },
+    { "grup": "pengajar", "judul": "Ust. Rahmat H. Bachtiar, B.A., M.Pd.", "deskripsi": "Rais Qism Takmili", "urutan": 13 },
+    { "grup": "pengajar", "judul": "Ust. Muhammad Irfandi, B.A., M.A.", "deskripsi": "Pengajar / Dosen", "urutan": 14 },
+    { "grup": "pengajar", "judul": "Ust. Zahir Al-Minangkabawi", "deskripsi": "Guru", "urutan": 15 },
 
     { "grup": "lulusan", "judul": "Hakim", "deskripsi": "Praktisi peradilan agama di lingkungan Mahkamah Agung RI", "ikon": "scale", "urutan": 1 },
     { "grup": "lulusan", "judul": "Notaris Syariah", "deskripsi": "Pejabat pembuat akta berbasis prinsip syariah", "ikon": "file-text", "urutan": 2 },
@@ -252,6 +291,10 @@
 
     { "grup": "fitur-kias", "judul": "Pendaftaran {biayaKiasDaftar}", "urutan": 1 },
     { "grup": "fitur-kias", "judul": "Sarana & prasarana {biayaKiasSarana} (sekali)", "urutan": 2 },
-    { "grup": "fitur-kias", "judul": "{jumlahJenjang} jenjang: {namaJenjang}", "urutan": 3 }
+    { "grup": "fitur-kias", "judul": "{jumlahJenjang} jenjang: {namaJenjang}", "urutan": 3 },
+
+    { "grup": "galeri", "judul": "Gedung Ma'had Aly Imam Asy-Syathiby", "deskripsi": "Tampak depan ma'had di Cileungsi, Bogor", "fileUrl": "/images/galeri/gedung-mahad-aly.jpg", "fileName": "gedung-mahad-aly.jpg", "urutan": 1 },
+    { "grup": "galeri", "judul": "Gedung KIAS", "deskripsi": "Gedung Kursus Ilmu Arab & Syar'i", "fileUrl": "/images/galeri/gedung-kias.jpg", "fileName": "gedung-kias.jpg", "urutan": 2 },
+    { "grup": "galeri", "judul": "Tampak Depan Ma'had", "deskripsi": "Tampak depan kompleks Ma'had Aly Imam Asy-Syathiby", "fileUrl": "/images/galeri/tampak-depan-mahad-aly.jpg", "fileName": "tampak-depan-mahad-aly.jpg", "urutan": 3 }
   ]
 }

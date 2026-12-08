@@ -4,7 +4,7 @@ import { fail, ok } from '@/types/api'
 import { kontenItemSchema } from '@/lib/validations/konten'
 import { DAFTAR_MAP } from '@/lib/konten-shared'
 import { getKontenItemById, hapusKontenItem, ubahKontenItem } from '@/lib/konten'
-import { hapusBerkasMateriLama } from '@/lib/berkas'
+import { hapusBerkasGaleriLama, hapusBerkasMateriLama } from '@/lib/berkas'
 import { catatRiwayat } from '@/lib/riwayat'
 
 export const dynamic = 'force-dynamic'
@@ -58,6 +58,7 @@ export async function PUT(req: NextRequest, { params }: Ctx) {
     // Berkas materi lama dihapus kalau memang diganti (bukan aset repo di public/).
     if (lama.fileUrl && lama.fileUrl !== tersimpan.fileUrl) {
       await hapusBerkasMateriLama(lama.fileUrl)
+      await hapusBerkasGaleriLama(lama.fileUrl)
     }
 
     const def = DAFTAR_MAP[d.grup]
@@ -94,6 +95,7 @@ export async function DELETE(req: NextRequest, { params }: Ctx) {
 
     await hapusKontenItem(numId)
     await hapusBerkasMateriLama(lama.fileUrl)
+    await hapusBerkasGaleriLama(lama.fileUrl)
 
     const def = DAFTAR_MAP[lama.grup]
     await catatRiwayat({

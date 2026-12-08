@@ -44,7 +44,10 @@ export async function PengajarSection() {
               <div className="bg-brand-primary/10 rounded-full w-10 h-10 flex items-center justify-center shrink-0">
                 <span className="text-brand-primary font-bold text-sm">{i + 1}</span>
               </div>
-              <p className="text-sm font-medium text-gray-800">{p.judul}</p>
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-gray-800">{p.judul}</p>
+                {p.deskripsi && <p className="text-xs text-slate-500">{p.deskripsi}</p>}
+              </div>
             </div>
           ))}
           <div className="bg-gray-50 rounded-xl p-4 border border-dashed border-gray-200 flex items-center gap-3">

@@ -20,7 +20,7 @@ export async function GaleriSection({ id = 'galeri' }: { id?: string }) {
       judul: f.judul,
       deskripsi: f.deskripsi,
       gambar: f.fileUrl,
-      tautan: f.url,
+      tautan: f.url && /^(https?:\/\/|\/)/i.test(f.url.trim()) ? f.url.trim() : null,
     }))
     .filter((f) => f.gambar || f.tautan)
 

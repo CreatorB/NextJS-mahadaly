@@ -258,6 +258,9 @@ export async function simpanBerkasGaleri(
   if (!EKSTENSI_GAMBAR.has(ext)) {
     throw new Error('Format gambar tidak didukung. Gunakan JPG, PNG, atau WEBP.')
   }
+  if (file.type && !file.type.startsWith('image/')) {
+    throw new Error('Berkas bukan gambar yang sah.')
+  }
   if (file.size > MAKS_UKURAN_GALERI) {
     throw new Error('Ukuran gambar maksimal 10 MB.')
   }
@@ -287,7 +290,8 @@ export async function hapusBerkasGaleriLama(urlLama: string | null | undefined):
   }
 }
 
-/** Hapus berkas materi lama (yang diganti oleh unggahan baru). */export async function hapusBerkasMateriLama(urlLama: string | null | undefined): Promise<boolean> {
+/** Hapus berkas materi lama (yang diganti oleh unggahan baru). */
+export async function hapusBerkasMateriLama(urlLama: string | null | undefined): Promise<boolean> {
   if (!urlLama) return false
   // Hanya berkas di UPLOAD_BASE yang boleh dihapus; aset di public/ milik repo.
   if (!urlLama.startsWith('/uploads/materi/')) return false

@@ -11,8 +11,6 @@ INSERT INTO `konten` (`kunci`, `label`, `tipe`, `grup`, `nilai`, `urutan`, `tamp
 ('program.kias.ringkasan', 'Program KIAS - Ringkasan profil program', 'textarea', 'program', 'Kursus Ilmu Arab & Syar''i (KIAS) Ma''had Aly Imam Asy-Syathiby: paket belajar bertahap - mulai dari dasar baca tulis Al-Qur''an dan Ilmu Tajwid, lanjut ke Bahasa Arab & Takmili, hingga membaca kitab ilmu syar''i. Tanpa syarat ijazah, untuk ikhwan & akhwat.', 101, 1, NOW(3)),
 ('program.kias.pengajar.judul', 'Program KIAS - Judul pengajar', 'teks', 'program', 'Tenaga Pengajar KIAS', 102, 1, NOW(3)),
 ('program.kias.pengajar.subjudul', 'Program KIAS - Subjudul pengajar', 'teks', 'program', 'Ustadz-ustadz yang mengajar di KIAS, beserta jabatan dan posisinya.', 103, 1, NOW(3)),
-('program.kias.info.judul', 'Program KIAS - Judul info lengkap', 'teks', 'program', 'Info Lengkap KIAS', 104, 1, NOW(3)),
-('program.kias.info.subjudul', 'Program KIAS - Subjudul info lengkap', 'teks', 'program', 'Profil, kurikulum, tujuan, program, dan pembiayaan KIAS.', 105, 1, NOW(3)),
 ('program.hki.judul', 'Program HKI - Judul profil program', 'teks', 'program', 'Profil Ma''had Aly (HKI)', 106, 1, NOW(3)),
 ('program.hki.ringkasan', 'Program HKI - Ringkasan profil program', 'textarea', 'program', 'Prodi Hukum Keluarga Islam (HKI) Ma''had Aly Imam Asy-Syathiby: 4 tahun (8 semester) dengan sistem halaqah ilmiah dan talaqqi kitab. Kurikulum berbasis KKNI - tahfizh & ilmu Al-Qur''an, ilmu alat (bahasa Arab dan turats), ilmu ushul & fiqih, serta pembinaan ilmiah.', 107, 1, NOW(3)),
 ('program.hki.pengajar.judul', 'Program HKI - Judul pengajar', 'teks', 'program', 'Tenaga Pengajar HKI', 108, 1, NOW(3)),
@@ -25,76 +23,84 @@ ON DUPLICATE KEY UPDATE `label` = VALUES(`label`), `tipe` = VALUES(`tipe`), `gru
 
 -- Galeri foto (aset repo di public/images/galeri).
 INSERT INTO `konten_item` (`grup`, `judul`, `deskripsi`, `url`, `ikon`, `file_url`, `file_name`, `urutan`, `tampil`, `created_at`, `updated_at`)
-SELECT 'galeri', 'Gedung Ma''had Aly Imam Asy-Syathiby', 'Tampak depan ma''had di Cileungsi, Bogor', NULL, NULL, '/images/galeri/gedung-mahad-aly.jpg', 'gedung-mahad-aly.jpg', 1, 1, NOW(3), NOW(3) FROM DUAL
+SELECT 'galeri', 'Gedung Ma''had Aly Imam Asy-Syathiby', 'Tampak depan ma''had di Cileungsi, Bogor', 'https://cdn.s.id/images/1db391dd-7f25-4265-9e12-4c0a3581ce4e_978x980.webp.jpeg', NULL, NULL, NULL, 1, 1, NOW(3), NOW(3) FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM `konten_item` WHERE `grup` = 'galeri' AND `judul` = 'Gedung Ma''had Aly Imam Asy-Syathiby');
+UPDATE `konten_item` SET `url` = 'https://cdn.s.id/images/1db391dd-7f25-4265-9e12-4c0a3581ce4e_978x980.webp.jpeg', `file_url` = NULL, `file_name` = NULL, `updated_at` = NOW(3) WHERE `grup` = 'galeri' AND `judul` = 'Gedung Ma''had Aly Imam Asy-Syathiby';
 INSERT INTO `konten_item` (`grup`, `judul`, `deskripsi`, `url`, `ikon`, `file_url`, `file_name`, `urutan`, `tampil`, `created_at`, `updated_at`)
-SELECT 'galeri', 'Gedung KIAS', 'Gedung Kursus Ilmu Arab & Syar''i', NULL, NULL, '/images/galeri/gedung-kias.jpg', 'gedung-kias.jpg', 2, 1, NOW(3), NOW(3) FROM DUAL
+SELECT 'galeri', 'Gedung KIAS', 'Gedung Kursus Ilmu Arab & Syar''i', 'https://cdn.s.id/images/02bd7e55-ec87-4e90-b72e-58f675026310_639x249.webp.jpeg', NULL, NULL, NULL, 2, 1, NOW(3), NOW(3) FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM `konten_item` WHERE `grup` = 'galeri' AND `judul` = 'Gedung KIAS');
+UPDATE `konten_item` SET `url` = 'https://cdn.s.id/images/02bd7e55-ec87-4e90-b72e-58f675026310_639x249.webp.jpeg', `file_url` = NULL, `file_name` = NULL, `updated_at` = NOW(3) WHERE `grup` = 'galeri' AND `judul` = 'Gedung KIAS';
 INSERT INTO `konten_item` (`grup`, `judul`, `deskripsi`, `url`, `ikon`, `file_url`, `file_name`, `urutan`, `tampil`, `created_at`, `updated_at`)
-SELECT 'galeri', 'Tampak Depan Ma''had', 'Tampak depan kompleks Ma''had Aly Imam Asy-Syathiby', NULL, NULL, '/images/galeri/tampak-depan-mahad-aly.jpg', 'tampak-depan-mahad-aly.jpg', 3, 1, NOW(3), NOW(3) FROM DUAL
+SELECT 'galeri', 'Tampak Depan Ma''had', 'Tampak depan kompleks Ma''had Aly Imam Asy-Syathiby', 'https://cdn.s.id/images/406c3921-92a1-4023-8d93-8f3a05a5708b_980x382.webp.jpeg', NULL, NULL, NULL, 3, 1, NOW(3), NOW(3) FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM `konten_item` WHERE `grup` = 'galeri' AND `judul` = 'Tampak Depan Ma''had');
+UPDATE `konten_item` SET `url` = 'https://cdn.s.id/images/406c3921-92a1-4023-8d93-8f3a05a5708b_980x382.webp.jpeg', `file_url` = NULL, `file_name` = NULL, `updated_at` = NOW(3) WHERE `grup` = 'galeri' AND `judul` = 'Tampak Depan Ma''had';
 
 -- Posisi pengajar dari susunan pengurus ma'had (periode 2025/2026).
-UPDATE `konten_item` SET `deskripsi` = 'Pembina', `updated_at` = NOW(3) WHERE `grup` = 'pengajar' AND `judul` = 'Ustadz Badru Salam, L.c.';
+-- Ejaan lama dibuang supaya tidak ada dua baris untuk orang yang sama.
+DELETE FROM `konten_item` WHERE `grup` = 'pengajar' AND `judul` = 'Ustadz Badru Salam, L.c.';
+UPDATE `konten_item` SET `deskripsi` = 'Pembina', `urutan` = 1, `updated_at` = NOW(3) WHERE `grup` = 'pengajar' AND `judul` = 'Ustadz Badru Salam, Lc.';
 INSERT INTO `konten_item` (`grup`, `judul`, `deskripsi`, `url`, `ikon`, `file_url`, `file_name`, `urutan`, `tampil`, `created_at`, `updated_at`)
-SELECT 'pengajar', 'Ustadz Badru Salam, L.c.', 'Pembina', NULL, NULL, NULL, NULL, 1, 1, NOW(3), NOW(3) FROM DUAL
-WHERE NOT EXISTS (SELECT 1 FROM `konten_item` WHERE `grup` = 'pengajar' AND `judul` = 'Ustadz Badru Salam, L.c.');
-UPDATE `konten_item` SET `deskripsi` = 'Mudir', `updated_at` = NOW(3) WHERE `grup` = 'pengajar' AND `judul` = 'Ust. Dr. Muhammad Yasir, M.A.';
+SELECT 'pengajar', 'Ustadz Badru Salam, Lc.', 'Pembina', NULL, NULL, NULL, NULL, 1, 1, NOW(3), NOW(3) FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `konten_item` WHERE `grup` = 'pengajar' AND `judul` = 'Ustadz Badru Salam, Lc.');
+UPDATE `konten_item` SET `deskripsi` = 'Mudir', `urutan` = 2, `updated_at` = NOW(3) WHERE `grup` = 'pengajar' AND `judul` = 'Ust. Dr. Muhammad Yasir, M.A.';
 INSERT INTO `konten_item` (`grup`, `judul`, `deskripsi`, `url`, `ikon`, `file_url`, `file_name`, `urutan`, `tampil`, `created_at`, `updated_at`)
 SELECT 'pengajar', 'Ust. Dr. Muhammad Yasir, M.A.', 'Mudir', NULL, NULL, NULL, NULL, 2, 1, NOW(3), NOW(3) FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM `konten_item` WHERE `grup` = 'pengajar' AND `judul` = 'Ust. Dr. Muhammad Yasir, M.A.');
-UPDATE `konten_item` SET `deskripsi` = 'Ketua Kabag Pengembangan Kurikulum', `updated_at` = NOW(3) WHERE `grup` = 'pengajar' AND `judul` = 'Ust. Zahirman Edri';
+UPDATE `konten_item` SET `deskripsi` = 'Ketua Kabag Pengembangan Kurikulum', `urutan` = 3, `updated_at` = NOW(3) WHERE `grup` = 'pengajar' AND `judul` = 'Ust. Zahirman Edri';
 INSERT INTO `konten_item` (`grup`, `judul`, `deskripsi`, `url`, `ikon`, `file_url`, `file_name`, `urutan`, `tampil`, `created_at`, `updated_at`)
 SELECT 'pengajar', 'Ust. Zahirman Edri', 'Ketua Kabag Pengembangan Kurikulum', NULL, NULL, NULL, NULL, 3, 1, NOW(3), NOW(3) FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM `konten_item` WHERE `grup` = 'pengajar' AND `judul` = 'Ust. Zahirman Edri');
-UPDATE `konten_item` SET `deskripsi` = 'Anggota Kabag Pengembangan Kurikulum', `updated_at` = NOW(3) WHERE `grup` = 'pengajar' AND `judul` = 'Ust. Irham Maulana, B.A., M.H.';
+UPDATE `konten_item` SET `deskripsi` = 'Anggota Kabag Pengembangan Kurikulum', `urutan` = 4, `updated_at` = NOW(3) WHERE `grup` = 'pengajar' AND `judul` = 'Ust. Irham Maulana, B.A., M.H.';
 INSERT INTO `konten_item` (`grup`, `judul`, `deskripsi`, `url`, `ikon`, `file_url`, `file_name`, `urutan`, `tampil`, `created_at`, `updated_at`)
 SELECT 'pengajar', 'Ust. Irham Maulana, B.A., M.H.', 'Anggota Kabag Pengembangan Kurikulum', NULL, NULL, NULL, NULL, 4, 1, NOW(3), NOW(3) FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM `konten_item` WHERE `grup` = 'pengajar' AND `judul` = 'Ust. Irham Maulana, B.A., M.H.');
-UPDATE `konten_item` SET `deskripsi` = 'Anggota Kabag Pengembangan Kurikulum', `updated_at` = NOW(3) WHERE `grup` = 'pengajar' AND `judul` = 'Ust. Dr. Cecep Rahmat, Lc., M.Ag.';
+UPDATE `konten_item` SET `deskripsi` = 'Anggota Kabag Pengembangan Kurikulum', `urutan` = 5, `updated_at` = NOW(3) WHERE `grup` = 'pengajar' AND `judul` = 'Ust. Dr. Cecep Rahmat, Lc., M.Ag.';
 INSERT INTO `konten_item` (`grup`, `judul`, `deskripsi`, `url`, `ikon`, `file_url`, `file_name`, `urutan`, `tampil`, `created_at`, `updated_at`)
 SELECT 'pengajar', 'Ust. Dr. Cecep Rahmat, Lc., M.Ag.', 'Anggota Kabag Pengembangan Kurikulum', NULL, NULL, NULL, NULL, 5, 1, NOW(3), NOW(3) FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM `konten_item` WHERE `grup` = 'pengajar' AND `judul` = 'Ust. Dr. Cecep Rahmat, Lc., M.Ag.');
-UPDATE `konten_item` SET `deskripsi` = 'Anggota Kabag Pengembangan Kurikulum', `updated_at` = NOW(3) WHERE `grup` = 'pengajar' AND `judul` = 'Ust. Cecep Nurrohman, B.A., M.A.';
+UPDATE `konten_item` SET `deskripsi` = 'Anggota Kabag Pengembangan Kurikulum', `urutan` = 6, `updated_at` = NOW(3) WHERE `grup` = 'pengajar' AND `judul` = 'Ust. Cecep Nurrohman, B.A., M.A.';
 INSERT INTO `konten_item` (`grup`, `judul`, `deskripsi`, `url`, `ikon`, `file_url`, `file_name`, `urutan`, `tampil`, `created_at`, `updated_at`)
 SELECT 'pengajar', 'Ust. Cecep Nurrohman, B.A., M.A.', 'Anggota Kabag Pengembangan Kurikulum', NULL, NULL, NULL, NULL, 6, 1, NOW(3), NOW(3) FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM `konten_item` WHERE `grup` = 'pengajar' AND `judul` = 'Ust. Cecep Nurrohman, B.A., M.A.');
-UPDATE `konten_item` SET `deskripsi` = 'Anggota Kabag Pengembangan Kurikulum', `updated_at` = NOW(3) WHERE `grup` = 'pengajar' AND `judul` = 'Ust. Derma Permana, B.A.';
+UPDATE `konten_item` SET `deskripsi` = 'Anggota Kabag Pengembangan Kurikulum', `urutan` = 7, `updated_at` = NOW(3) WHERE `grup` = 'pengajar' AND `judul` = 'Ust. Derma Permana, B.A.';
 INSERT INTO `konten_item` (`grup`, `judul`, `deskripsi`, `url`, `ikon`, `file_url`, `file_name`, `urutan`, `tampil`, `created_at`, `updated_at`)
 SELECT 'pengajar', 'Ust. Derma Permana, B.A.', 'Anggota Kabag Pengembangan Kurikulum', NULL, NULL, NULL, NULL, 7, 1, NOW(3), NOW(3) FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM `konten_item` WHERE `grup` = 'pengajar' AND `judul` = 'Ust. Derma Permana, B.A.');
-UPDATE `konten_item` SET `deskripsi` = 'Kepegawaian', `updated_at` = NOW(3) WHERE `grup` = 'pengajar' AND `judul` = 'Ust. Mukhadasin, M.Pd.';
+UPDATE `konten_item` SET `deskripsi` = 'Kepegawaian', `urutan` = 8, `updated_at` = NOW(3) WHERE `grup` = 'pengajar' AND `judul` = 'Ust. Mukhadasin, M.Pd.';
 INSERT INTO `konten_item` (`grup`, `judul`, `deskripsi`, `url`, `ikon`, `file_url`, `file_name`, `urutan`, `tampil`, `created_at`, `updated_at`)
 SELECT 'pengajar', 'Ust. Mukhadasin, M.Pd.', 'Kepegawaian', NULL, NULL, NULL, NULL, 8, 1, NOW(3), NOW(3) FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM `konten_item` WHERE `grup` = 'pengajar' AND `judul` = 'Ust. Mukhadasin, M.Pd.');
-UPDATE `konten_item` SET `deskripsi` = 'Kesekretariatan', `updated_at` = NOW(3) WHERE `grup` = 'pengajar' AND `judul` = 'Bapak Drs. Muliadi';
+UPDATE `konten_item` SET `deskripsi` = 'Kesekretariatan', `urutan` = 9, `updated_at` = NOW(3) WHERE `grup` = 'pengajar' AND `judul` = 'Bapak Drs. Muliadi';
 INSERT INTO `konten_item` (`grup`, `judul`, `deskripsi`, `url`, `ikon`, `file_url`, `file_name`, `urutan`, `tampil`, `created_at`, `updated_at`)
 SELECT 'pengajar', 'Bapak Drs. Muliadi', 'Kesekretariatan', NULL, NULL, NULL, NULL, 9, 1, NOW(3), NOW(3) FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM `konten_item` WHERE `grup` = 'pengajar' AND `judul` = 'Bapak Drs. Muliadi');
-UPDATE `konten_item` SET `deskripsi` = 'Kesekretariatan', `updated_at` = NOW(3) WHERE `grup` = 'pengajar' AND `judul` = 'Bapak Yudi Jamaludin, S.Pd.';
+UPDATE `konten_item` SET `deskripsi` = 'Kesekretariatan', `urutan` = 10, `updated_at` = NOW(3) WHERE `grup` = 'pengajar' AND `judul` = 'Bapak Yudi Jamaludin, S.Pd.';
 INSERT INTO `konten_item` (`grup`, `judul`, `deskripsi`, `url`, `ikon`, `file_url`, `file_name`, `urutan`, `tampil`, `created_at`, `updated_at`)
 SELECT 'pengajar', 'Bapak Yudi Jamaludin, S.Pd.', 'Kesekretariatan', NULL, NULL, NULL, NULL, 10, 1, NOW(3), NOW(3) FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM `konten_item` WHERE `grup` = 'pengajar' AND `judul` = 'Bapak Yudi Jamaludin, S.Pd.');
-UPDATE `konten_item` SET `deskripsi` = 'Keuangan', `updated_at` = NOW(3) WHERE `grup` = 'pengajar' AND `judul` = 'Akh. Agung, S.T.';
+UPDATE `konten_item` SET `deskripsi` = 'Keuangan', `urutan` = 11, `updated_at` = NOW(3) WHERE `grup` = 'pengajar' AND `judul` = 'Akh. Agung, S.T.';
 INSERT INTO `konten_item` (`grup`, `judul`, `deskripsi`, `url`, `ikon`, `file_url`, `file_name`, `urutan`, `tampil`, `created_at`, `updated_at`)
 SELECT 'pengajar', 'Akh. Agung, S.T.', 'Keuangan', NULL, NULL, NULL, NULL, 11, 1, NOW(3), NOW(3) FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM `konten_item` WHERE `grup` = 'pengajar' AND `judul` = 'Akh. Agung, S.T.');
-UPDATE `konten_item` SET `deskripsi` = 'Keuangan', `updated_at` = NOW(3) WHERE `grup` = 'pengajar' AND `judul` = 'Windi Zulfianto Askot';
+UPDATE `konten_item` SET `deskripsi` = 'Keuangan', `urutan` = 12, `updated_at` = NOW(3) WHERE `grup` = 'pengajar' AND `judul` = 'Windi Zulfianto Askot';
 INSERT INTO `konten_item` (`grup`, `judul`, `deskripsi`, `url`, `ikon`, `file_url`, `file_name`, `urutan`, `tampil`, `created_at`, `updated_at`)
 SELECT 'pengajar', 'Windi Zulfianto Askot', 'Keuangan', NULL, NULL, NULL, NULL, 12, 1, NOW(3), NOW(3) FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM `konten_item` WHERE `grup` = 'pengajar' AND `judul` = 'Windi Zulfianto Askot');
-UPDATE `konten_item` SET `deskripsi` = 'Rais Qism Takmili', `updated_at` = NOW(3) WHERE `grup` = 'pengajar' AND `judul` = 'Ust. Rahmat H. Bachtiar, B.A., M.Pd.';
+UPDATE `konten_item` SET `deskripsi` = 'Rais Qism Takmili', `urutan` = 13, `updated_at` = NOW(3) WHERE `grup` = 'pengajar' AND `judul` = 'Ust. Rahmat H. Bachtiar, B.A., M.Pd.';
 INSERT INTO `konten_item` (`grup`, `judul`, `deskripsi`, `url`, `ikon`, `file_url`, `file_name`, `urutan`, `tampil`, `created_at`, `updated_at`)
 SELECT 'pengajar', 'Ust. Rahmat H. Bachtiar, B.A., M.Pd.', 'Rais Qism Takmili', NULL, NULL, NULL, NULL, 13, 1, NOW(3), NOW(3) FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM `konten_item` WHERE `grup` = 'pengajar' AND `judul` = 'Ust. Rahmat H. Bachtiar, B.A., M.Pd.');
-UPDATE `konten_item` SET `deskripsi` = 'Pengajar / Dosen', `updated_at` = NOW(3) WHERE `grup` = 'pengajar' AND `judul` = 'Ust. Muhammad Irfandi, B.A., M.A.';
+UPDATE `konten_item` SET `deskripsi` = 'Pengajar / Dosen', `urutan` = 14, `updated_at` = NOW(3) WHERE `grup` = 'pengajar' AND `judul` = 'Ust. Muhammad Irfandi, B.A., M.A.';
 INSERT INTO `konten_item` (`grup`, `judul`, `deskripsi`, `url`, `ikon`, `file_url`, `file_name`, `urutan`, `tampil`, `created_at`, `updated_at`)
 SELECT 'pengajar', 'Ust. Muhammad Irfandi, B.A., M.A.', 'Pengajar / Dosen', NULL, NULL, NULL, NULL, 14, 1, NOW(3), NOW(3) FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM `konten_item` WHERE `grup` = 'pengajar' AND `judul` = 'Ust. Muhammad Irfandi, B.A., M.A.');
-UPDATE `konten_item` SET `deskripsi` = 'Guru', `updated_at` = NOW(3) WHERE `grup` = 'pengajar' AND `judul` = 'Ust. Zahir Al-Minangkabawi';
+UPDATE `konten_item` SET `deskripsi` = 'Guru', `urutan` = 15, `updated_at` = NOW(3) WHERE `grup` = 'pengajar' AND `judul` = 'Ust. Zahir Al-Minangkabawi';
 INSERT INTO `konten_item` (`grup`, `judul`, `deskripsi`, `url`, `ikon`, `file_url`, `file_name`, `urutan`, `tampil`, `created_at`, `updated_at`)
 SELECT 'pengajar', 'Ust. Zahir Al-Minangkabawi', 'Guru', NULL, NULL, NULL, NULL, 15, 1, NOW(3), NOW(3) FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM `konten_item` WHERE `grup` = 'pengajar' AND `judul` = 'Ust. Zahir Al-Minangkabawi');
+
+-- Key konten yang tidak dipakai halaman mana pun dibuang.
+DELETE FROM `konten` WHERE `kunci` IN ('program.kias.info.judul', 'program.kias.info.subjudul');
 
 -- Halaman info baru (ringkasan + isi lengkap).
 INSERT INTO `halaman_info` (`slug`, `judul`, `kategori`, `ringkasan`, `konten`, `urutan`, `tampil`, `created_at`, `updated_at`) VALUES
@@ -106,7 +112,7 @@ INSERT INTO `halaman_info` (`slug`, `judul`, `kategori`, `ringkasan`, `konten`, 
 <p>Menjadi lembaga pendidikan yang berkualitas serta mampu mengembangkan dan menghasilkan generasi muslim sesuai manhaj salafush shalih.</p>
 <h2>Misi</h2>
 <p>Membangun dan menyelenggarakan sistem pendidikan komprehensif yang mampu menyiapkan lulusannya untuk menjadi generasi muslim sesuai manhaj salafush shalih.</p>', 7, 1, NOW(3), NOW(3))
-ON DUPLICATE KEY UPDATE `updated_at` = NOW(3);
+ON DUPLICATE KEY UPDATE `judul` = VALUES(`judul`), `kategori` = VALUES(`kategori`), `ringkasan` = VALUES(`ringkasan`), `konten` = VALUES(`konten`), `updated_at` = NOW(3);
 INSERT INTO `halaman_info` (`slug`, `judul`, `kategori`, `ringkasan`, `konten`, `urutan`, `tampil`, `created_at`, `updated_at`) VALUES
 ('pembiayaan-kias', 'Pembiayaan KIAS', 'KIAS', 'Syahriyyah, uang kitab, dan rincian biaya pendidikan KIAS.', '<h2>SYAHRIYYAH DAN UANG KITAB</h2>
 <p>Syahriyyah adalah biaya pendidikan per paket belajar; jadi jika dalam tahun paket belajar itu ada libur Ramadhan, maka syahriyyah tetap dibayar oleh peserta.</p>
@@ -122,9 +128,9 @@ INSERT INTO `halaman_info` (`slug`, `judul`, `kategori`, `ringkasan`, `konten`, 
 <li>Ijazah dan Transkrip Nilai: Rp 100.000,-</li>
 <li>Biaya Kitab: menyesuaikan</li>
 </ol>', 8, 1, NOW(3), NOW(3))
-ON DUPLICATE KEY UPDATE `updated_at` = NOW(3);
+ON DUPLICATE KEY UPDATE `judul` = VALUES(`judul`), `kategori` = VALUES(`kategori`), `ringkasan` = VALUES(`ringkasan`), `konten` = VALUES(`konten`), `updated_at` = NOW(3);
 INSERT INTO `halaman_info` (`slug`, `judul`, `kategori`, `ringkasan`, `konten`, `urutan`, `tampil`, `created_at`, `updated_at`) VALUES
-('pengurus-mahad-aly', 'Susunan Pengurus Ma''had Aly', 'KIAS', 'Susunan pengurus Ma''had Aly Imam Asy-Syathiby periode 2025/2026.', '<h2>SUSUNAN PENGURUS MA''HAD ALY IMAM SYATHIBY - PERIODE 2025/2026</h2>
+('pengurus-mahad-aly', 'Susunan Pengurus Ma''had Aly', 'MAHADALY', 'Susunan pengurus Ma''had Aly Imam Asy-Syathiby periode 2025/2026.', '<h2>SUSUNAN PENGURUS MA''HAD ALY IMAM SYATHIBY - PERIODE 2025/2026</h2>
 <ul>
 <li><strong>Pembina:</strong> Ustadz Badru Salam, L.c.</li>
 <li><strong>Mudir:</strong> Ustadz Dr. Muhamad Yasir, M.A.</li>
@@ -134,8 +140,8 @@ INSERT INTO `halaman_info` (`slug`, `judul`, `kategori`, `ringkasan`, `konten`, 
 <li><strong>Kesekretariatan:</strong> Bapak Drs. Muliadi; Bapak Yudi Jamaludin, S.Pd.</li>
 <li><strong>Keuangan:</strong> Akh. Agung, S.T.; Windi Zulfianto Askot</li>
 </ul>
-<p>Susunan pengurus ini bisa disunting admin di menu Halaman Info.</p>', 9, 1, NOW(3), NOW(3))
-ON DUPLICATE KEY UPDATE `updated_at` = NOW(3);
+<p>Susunan pengurus ini bisa disunting admin di menu Halaman Info.</p>', 2, 1, NOW(3), NOW(3))
+ON DUPLICATE KEY UPDATE `judul` = VALUES(`judul`), `kategori` = VALUES(`kategori`), `ringkasan` = VALUES(`ringkasan`), `konten` = VALUES(`konten`), `updated_at` = NOW(3);
 INSERT INTO `halaman_info` (`slug`, `judul`, `kategori`, `ringkasan`, `konten`, `urutan`, `tampil`, `created_at`, `updated_at`) VALUES
 ('profil-mahadaly', 'Profil Ma''had Aly (HKI)', 'MAHADALY', 'Visi, misi, tujuan, dan kurikulum Prodi Hukum Keluarga Islam Ma''had Aly Imam Asy-Syathiby.', '<h2>Visi</h2>
 <p>Menjadi Program Studi Hukum Keluarga Islam unggulan dalam melahirkan generasi ulama rabbani yang profesional, sarjana hukum yang mutqin, kokoh dalam manhaj, serta adaptif terhadap dinamika keberagaman.</p>
@@ -163,5 +169,5 @@ INSERT INTO `halaman_info` (`slug`, `judul`, `kategori`, `ringkasan`, `konten`, 
 <li><strong>Pembinaan Ilmiah:</strong> Pelatihan metodologi penelitian dasar dan penulisan karya ilmiah syar''i.</li>
 </ol>
 <h2>Jadwal Kuliah</h2>
-<figure><img src="/images/jadwal-kuliah-hki.jpg" alt="Jadwal Kuliah Prodi Hukum Keluarga Islam" /><figcaption>Jadwal kuliah 4 pekan Prodi HKI Ma''had Aly Imam Asy-Syathiby.</figcaption></figure>', 1, 1, NOW(3), NOW(3))
-ON DUPLICATE KEY UPDATE `updated_at` = NOW(3);
+<figure><img src="https://cdn.s.id/images/9b695484-0ac2-42c2-bab0-ac448e537ef3_1137x1128.webp.jpeg" alt="Jadwal Kuliah Prodi Hukum Keluarga Islam" /><figcaption>Jadwal kuliah 4 pekan Prodi HKI Ma''had Aly Imam Asy-Syathiby.</figcaption></figure>', 1, 1, NOW(3), NOW(3))
+ON DUPLICATE KEY UPDATE `judul` = VALUES(`judul`), `kategori` = VALUES(`kategori`), `ringkasan` = VALUES(`ringkasan`), `konten` = VALUES(`konten`), `updated_at` = NOW(3);

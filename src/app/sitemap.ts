@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next'
 import prisma from '@/lib/prisma'
 import { getCatalogSlugs } from '@/lib/program-catalog'
-import { KATEGORI_KIAS } from '@/lib/halaman-info-shared'
+import { KATEGORI_KIAS, KATEGORI_MAHADALY } from '@/lib/halaman-info-shared'
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://mahadaly.syathiby.id'
 
@@ -116,13 +116,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   let infoUrls: MetadataRoute.Sitemap = []
   try {
     const halPages = await prisma.halamanInfo.findMany({
-      where: { kategori: KATEGORI_KIAS, tampil: true },
-      select: { slug: true, updatedAt: true },
+      where: { kategori: { in: [KATEGORI_KIAS, KATEGORI_MAHADALY] }, tampil: true },
+      select: { slug: true, kategori: true, updatedAt: true },
       orderBy: { updatedAt: 'desc' },
       take: 200,
     })
     infoUrls = halPages.map((h) => ({
-      url: `${BASE_URL}/program/kias/${h.slug}`,
+      url: `${BASE_URL}/${h.kategori === KATEGORI_MAHADALY ? 'program/mahadaly' : 'program/kias'}/${h.slug}`,
       lastModified: h.updatedAt,
       changeFrequency: 'monthly',
       priority: 0.6,

@@ -217,6 +217,22 @@ export function KontenItemModal({
             }
 
             const wajib = f.required
+            if (f.name === 'deskripsi' && f.tipe !== 'textarea') {
+              return (
+                <div key={f.name}>
+                  <label className="mb-1 block text-sm font-medium text-gray-700">
+                    {f.label}
+                    {wajib && <span className="text-red-500"> *</span>}
+                  </label>
+                  <input
+                    type="text"
+                    value={deskripsi}
+                    onChange={(e) => setDeskripsi(e.target.value)}
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                  />
+                </div>
+              )
+            }
             if (f.tipe === 'textarea') {
               return (
                 <div key={f.name}>

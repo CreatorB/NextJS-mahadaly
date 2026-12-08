@@ -159,8 +159,6 @@
     { "key": "program.kias.ringkasan", "label": "Program KIAS - Ringkasan profil program", "tipe": "textarea", "grup": "program", "nilai": "Kursus Ilmu Arab & Syar'i (KIAS) Ma'had Aly Imam Asy-Syathiby: paket belajar bertahap - mulai dari dasar baca tulis Al-Qur'an dan Ilmu Tajwid, lanjut ke Bahasa Arab & Takmili, hingga membaca kitab ilmu syar'i. Tanpa syarat ijazah, untuk ikhwan & akhwat." },
     { "key": "program.kias.pengajar.judul", "label": "Program KIAS - Judul pengajar", "tipe": "teks", "grup": "program", "nilai": "Tenaga Pengajar KIAS" },
     { "key": "program.kias.pengajar.subjudul", "label": "Program KIAS - Subjudul pengajar", "tipe": "teks", "grup": "program", "nilai": "Ustadz-ustadz yang mengajar di KIAS, beserta jabatan dan posisinya." },
-    { "key": "program.kias.info.judul", "label": "Program KIAS - Judul info lengkap", "tipe": "teks", "grup": "program", "nilai": "Info Lengkap KIAS" },
-    { "key": "program.kias.info.subjudul", "label": "Program KIAS - Subjudul info lengkap", "tipe": "teks", "grup": "program", "nilai": "Profil, kurikulum, tujuan, program, dan pembiayaan KIAS." },
 
     { "key": "program.hki.judul", "label": "Program HKI - Judul profil program", "tipe": "teks", "grup": "program", "nilai": "Profil Ma'had Aly (HKI)" },
     { "key": "program.hki.ringkasan", "label": "Program HKI - Ringkasan profil program", "tipe": "textarea", "grup": "program", "nilai": "Prodi Hukum Keluarga Islam (HKI) Ma'had Aly Imam Asy-Syathiby: 4 tahun (8 semester) dengan sistem halaqah ilmiah dan talaqqi kitab. Kurikulum berbasis KKNI - tahfizh & ilmu Al-Qur'an, ilmu alat (bahasa Arab dan turats), ilmu ushul & fiqih, serta pembinaan ilmiah." },
@@ -252,7 +250,7 @@
     }
   ],
   "seedItem": [
-    { "grup": "pengajar", "judul": "Ustadz Badru Salam, L.c.", "deskripsi": "Pembina", "urutan": 1 },
+    { "grup": "pengajar", "judul": "Ustadz Badru Salam, Lc.", "deskripsi": "Pembina", "urutan": 1 },
     { "grup": "pengajar", "judul": "Ust. Dr. Muhammad Yasir, M.A.", "deskripsi": "Mudir", "urutan": 2 },
     { "grup": "pengajar", "judul": "Ust. Zahirman Edri", "deskripsi": "Ketua Kabag Pengembangan Kurikulum", "urutan": 3 },
     { "grup": "pengajar", "judul": "Ust. Irham Maulana, B.A., M.H.", "deskripsi": "Anggota Kabag Pengembangan Kurikulum", "urutan": 4 },

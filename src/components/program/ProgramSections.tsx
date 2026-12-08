@@ -24,7 +24,7 @@ export async function ProgramRingkasanSection({
 }) {
   const [konten, halamanInfo] = await Promise.all([
     getKontenMap(),
-    getHalamanInfoList({ kategori, hanyaTampil: true }),
+    withCards ? getHalamanInfoList({ kategori, hanyaTampil: true }) : Promise.resolve([]),
   ])
 
   const judul = konten[`program.${slug}.judul`]
@@ -40,7 +40,14 @@ export async function ProgramRingkasanSection({
         )}
 
         {withCards && halamanInfo.length > 0 && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <>
+            <h3 className="text-xl font-bold text-brand-primary text-center mb-2">
+              {konten[`program.${slug}.info.judul`]}
+            </h3>
+            <p className="text-slate-600 text-center text-sm mb-8">
+              {konten[`program.${slug}.info.subjudul`]}
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {halamanInfo.map((h) => (
               <Link
                 key={h.id}
@@ -58,7 +65,8 @@ export async function ProgramRingkasanSection({
                 </span>
               </Link>
             ))}
-          </div>
+            </div>
+          </>
         )}
       </div>
     </section>

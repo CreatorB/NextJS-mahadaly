@@ -1,4 +1,3 @@
-import Image from 'next/image'
 import { Image as ImageIcon, Link as LinkIcon } from 'lucide-react'
 import { getKontenItems, getKontenMap } from '@/lib/konten'
 
@@ -18,14 +17,15 @@ export async function GaleriSection({ id = 'galeri' }: { id?: string }) {
   const items = foto
     .map((f) => {
       const berkas = f.fileUrl?.trim() ? f.fileUrl.trim() : null
-      const gambar = berkas && berkas.startsWith('/') ? berkas : null
-      const tautanRaya = f.url?.trim() ? f.url.trim() : null
-      const tautan =
-        tautanRaya && /^(https?:\/\/|\/)/i.test(tautanRaya)
-          ? tautanRaya
-          : berkas && !gambar
-            ? berkas
+      const alamat = f.url?.trim() ? f.url.trim() : null
+      const gambar =
+        berkas && berkas.startsWith('/')
+          ? berkas
+          : alamat && /^https?:\/\//i.test(alamat)
+            ? alamat
             : null
+      const tautan =
+        alamat && /^(https?:\/\/|\/)/i.test(alamat) && alamat !== gambar ? alamat : null
       return { id: f.id, judul: f.judul, deskripsi: f.deskripsi, gambar, tautan }
     })
     .filter((f) => f.gambar || f.tautan)
@@ -47,15 +47,12 @@ export async function GaleriSection({ id = 'galeri' }: { id?: string }) {
               className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
             >
               {f.gambar ? (
-                <div className="relative h-56 w-full">
-                  <Image
-                    src={f.gambar}
-                    alt={f.judul}
-                    fill
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                    className="object-cover"
-                  />
-                </div>
+                <img
+                  src={f.gambar}
+                  alt={f.judul}
+                  loading="lazy"
+                  className="h-56 w-full object-cover"
+                />
               ) : (
                 <div className="flex h-56 w-full items-center justify-center bg-brand-primary/5">
                   <ImageIcon className="h-10 w-10 text-brand-primary/40" />

@@ -62,7 +62,7 @@ export default async function HalamanInfoMahadalyPage({ params }: Props) {
     getHalamanInfoBySlug(slug),
     getHalamanInfoList({ kategori: KATEGORI_MAHADALY, hanyaTampil: true }),
   ])
-  if (!halaman) notFound()
+  if (!halaman || halaman.kategori !== KATEGORI_MAHADALY) notFound()
 
   const lainnya = semua.filter((h) => h.id !== halaman.id)
 
@@ -77,7 +77,7 @@ export default async function HalamanInfoMahadalyPage({ params }: Props) {
               href="/program/hki#profil-program"
               className="inline-flex items-center gap-2 text-sm text-blue-100 hover:text-white mb-4"
             >
-              <ArrowLeft className="h-4 w-4" /> Semua info Ma'had Aly
+              <ArrowLeft className="h-4 w-4" /> Semua info Ma&apos;had Aly
             </Link>
             <h1 className="text-3xl md:text-4xl font-bold leading-tight">{halaman.judul}</h1>
             {halaman.ringkasan && <p className="mt-3 text-blue-100 max-w-2xl">{halaman.ringkasan}</p>}

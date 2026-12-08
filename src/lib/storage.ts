@@ -46,6 +46,7 @@ export function isPublicUpload(parts: string[]) {
   return (
     parts[0] === 'berita' ||
     parts[0] === 'materi' ||
+    parts[0] === 'galeri' ||
     (parts[0] === 'events' && parts[1] === 'images')
   )
 }

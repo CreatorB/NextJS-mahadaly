@@ -8,6 +8,7 @@ import { UPLOAD_BASE, resolveUploadPath } from '@/lib/storage'
  *
  * Hanya folder yangmanaged dari panel ini:
  * - `materi`      : dokumen panduan/kalender yang diunggah admin
+ * - `galeri`      : foto galeri program (diunggah admin)
  * - `berita`      : gambar artikel berita
  * - `events/images`: gambar poster event
  *
@@ -15,7 +16,7 @@ import { UPLOAD_BASE, resolveUploadPath } from '@/lib/storage'
  * ditampilkan maupun bisa dihapus dari sini.
  */
 
-export const FOLDER_DIJKELOLA = ['materi', 'berita', 'events/images'] as const
+export const FOLDER_DIJKELOLA = ['materi', 'galeri', 'berita', 'events/images'] as const
 
 export type BerkasInfo = {
   /** Path relatif terhadap UPLOAD_BASE, mis. `materi/mahadaly-panduan.pdf`. */
@@ -192,6 +193,11 @@ export async function bacaBerkas(rel: string): Promise<Buffer | null> {
 
 const EKSTENSI_DIBOLEHKAN = new Set(['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'zip'])
 
+const EKSTENSI_GAMBAR = new Set(['jpg', 'jpeg', 'png', 'webp'])
+
+/** Batas ukuran unggah galeri (10 MB per foto). */
+const MAKS_UKURAN_GALERI = 10 * 1024 * 1024
+
 /** Nama berkas: `mahadaly-<slug judul>-<timestamp>.<ext>`. */
 export function namaBerkasMateri(judul: string, ekstensi: string, stempel = Date.now()): string {
   const slug =
@@ -238,8 +244,50 @@ export async function simpanBerkasMateri(
   return { url: `/uploads/materi/${nama}`, nama, ukuran: file.size }
 }
 
-/** Hapus berkas materi lama (yang diganti oleh unggahan baru). */
-export async function hapusBerkasMateriLama(urlLama: string | null | undefined): Promise<boolean> {
+/**
+ * Simpan foto galeri yang diunggah admin.
+ *
+ * Hanya gambar (JPG, PNG, WEBP) yang diterima. Berkas disimpan di
+ * `uploads/galeri/` dan URL publiknya `/uploads/galeri/<nama>`.
+ */
+export async function simpanBerkasGaleri(
+  file: File,
+  judul: string,
+): Promise<{ url: string; nama: string; ukuran: number }> {
+  const ext = (file.name.split('.').pop() ?? '').toLowerCase()
+  if (!EKSTENSI_GAMBAR.has(ext)) {
+    throw new Error('Format gambar tidak didukung. Gunakan JPG, PNG, atau WEBP.')
+  }
+  if (file.size > MAKS_UKURAN_GALERI) {
+    throw new Error('Ukuran gambar maksimal 10 MB.')
+  }
+
+  const nama = namaBerkasMateri(judul, ext)
+  const folder = path.join(UPLOAD_BASE, 'galeri')
+  await fs.mkdir(folder, { recursive: true })
+
+  const buffer = Buffer.from(await file.arrayBuffer())
+  await fs.writeFile(path.join(folder, nama), buffer)
+
+  return { url: `/uploads/galeri/${nama}`, nama, ukuran: file.size }
+}
+
+/** Hapus berkas galeri lama (yang diganti oleh unggahan baru). */
+export async function hapusBerkasGaleriLama(urlLama: string | null | undefined): Promise<boolean> {
+  if (!urlLama) return false
+  if (!urlLama.startsWith('/uploads/galeri/')) return false
+  const rel = urlLama.replace('/uploads/', '')
+  const full = resolveUploadPath(rel.split('/'))
+  if (!full) return false
+  try {
+    await fs.unlink(full)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** Hapus berkas materi lama (yang diganti oleh unggahan baru). */export async function hapusBerkasMateriLama(urlLama: string | null | undefined): Promise<boolean> {
   if (!urlLama) return false
   // Hanya berkas di UPLOAD_BASE yang boleh dihapus; aset di public/ milik repo.
   if (!urlLama.startsWith('/uploads/materi/')) return false

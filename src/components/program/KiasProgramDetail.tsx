@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import { ArrowRight, CalendarDays, Clock, MapPin, Timer, FileText } from 'lucide-react'
 import { ContactSection } from '@/components/landing/ContactSection'
+import { GaleriSection } from '@/components/program/GaleriSection'
+import { ProgramPengajarSection, ProgramRingkasanSection } from '@/components/program/ProgramSections'
 import { formatRupiah, getActiveKiasInfo, getKiasJenisPrograms, isKiasPsbOpen, jenisDenganKelasAktif, KIAS_DAFTAR_URL } from '@/lib/kias'
 import { KATEGORI_KIAS, getHalamanInfoList } from '@/lib/halaman-info'
 import { getKontenMap, getKontenTag } from '@/lib/konten'
@@ -198,6 +200,17 @@ export async function KiasProgramDetail() {
           </div>
         </div>
       </section>
+
+      <ProgramRingkasanSection
+        slug="kias"
+        kategori={KATEGORI_KIAS}
+        basePath="/program/kias"
+        withCards={false}
+      />
+
+      <ProgramPengajarSection slug="kias" />
+
+      <GaleriSection id="galeri-kias" />
 
       {halamanInfo.length > 0 && (
         <section id="info-kias" className="py-16 px-4 bg-brand-surface">

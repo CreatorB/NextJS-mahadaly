@@ -5,6 +5,10 @@ import { PsbStatusBanner } from '@/components/psb/PsbStatusBanner'
 import { JadwalPsbSection } from '@/components/landing/JadwalPsbSection'
 import { MateriSection } from '@/components/landing/MateriSection'
 import { ProgramInfoCards } from '@/components/landing/ProgramInfoCards'
+import { GaleriSection } from '@/components/program/GaleriSection'
+import { ProgramJadwalSection } from '@/components/program/ProgramJadwalSection'
+import { ProgramPengajarSection, ProgramRingkasanSection } from '@/components/program/ProgramSections'
+import { KATEGORI_MAHADALY } from '@/lib/halaman-info'
 import {
   CalendarDays,
   CalendarCheck,
@@ -191,6 +195,22 @@ export async function HkiProgramDetail({ searchParams }: Props) {
           </div>
         </div>
       </section>
+
+      {/* ===== PROFIL PROGRAM (ringkasan + info lengkap Ma'had Aly) ===== */}
+      <ProgramRingkasanSection
+        slug="hki"
+        kategori={KATEGORI_MAHADALY}
+        basePath="/program/mahadaly"
+      />
+
+      {/* ===== TENAGA PENGAJAR ===== */}
+      <ProgramPengajarSection slug="hki" />
+
+      {/* ===== JADWAL PERKULIAHAN (pola per pekan) ===== */}
+      <ProgramJadwalSection slug="hki" />
+
+      {/* ===== GALERI FOTO ===== */}
+      <GaleriSection id="galeri-hki" />
 
       {/* ===== MATERI PANDUAN (naik ke atas) ===== */}
       <MateriSection />

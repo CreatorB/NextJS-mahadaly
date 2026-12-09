@@ -25,7 +25,13 @@ export const kontenItemSchema = z.object({
     .refine((v) => !!DAFTAR_MAP[v], 'Grup daftar tidak dikenal'),
   judul: z.string().trim().min(1, 'Judul wajib diisi').max(191),
   deskripsi: z.string().max(10_000, 'Keterangan terlalu panjang').nullable().optional(),
-  url: z.string().max(500, 'Tautan terlalu panjang').nullable().optional(),
+  url: z
+    .string()
+    .max(500, 'Tautan terlalu panjang')
+
+    .refine((v) => /^(https?:\/\/|\/)/i.test(v.trim()), 'Tautan harus diawali http://, https://, atau /')
+    .nullable()
+    .optional(),
   ikon: z.string().max(50).nullable().optional(),
   fileUrl: z.string().max(500).nullable().optional(),
   fileName: z.string().max(255).nullable().optional(),

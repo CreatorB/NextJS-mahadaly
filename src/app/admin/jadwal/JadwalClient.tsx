@@ -1,10 +1,11 @@
 'use client'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { CalendarClock, CalendarDays, Clock, FileDown, Plus, Save, Trash2, Users, Video } from 'lucide-react'
+import { CalendarClock, CalendarDays, CalendarRange, Clock, FileDown, Plus, Save, Trash2, Users, Video } from 'lucide-react'
 import { NAMA_HARI } from '@/lib/hari'
 import { tanggalStringWib } from '@/lib/wib'
 import { ExportLink } from '@/components/admin/ExportButtons'
+import { PolaJadwalPanel } from '@/app/admin/jadwal/PolaJadwalPanel'
 
 interface SlotItem {
   id: number
@@ -68,7 +69,7 @@ interface Props {
   jadwalAwal: JadwalItem[]
 }
 
-const KARTU = 'rounded-xl border border-gray-200 bg-white p-4'
+const KARTU = 'min-w-0 rounded-xl border border-gray-200 bg-white p-4'
 const INPUT =
   'w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-brand-primary'
 const TOMBOL =
@@ -77,7 +78,7 @@ const TOMBOL_ABU =
   'inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50'
 
 export function JadwalClient({ pegawai, sesiAwal, slotAwal, kelompokAwal, jadwalAwal }: Props) {
-  const [tab, setTab] = useState<'slot' | 'pekan' | 'zoom' | 'kelas' | 'kelompok'>('slot')
+  const [tab, setTab] = useState<'slot' | 'pekan' | 'materi' | 'zoom' | 'kelas' | 'kelompok'>('slot')
   const [slot, setSlot] = useState<SlotItem[]>(slotAwal)
   const [kelompok, setKelompok] = useState<KelompokItem[]>(kelompokAwal)
   const [jadwal, setJadwal] = useState<JadwalItem[]>(jadwalAwal)
@@ -431,7 +432,7 @@ export function JadwalClient({ pegawai, sesiAwal, slotAwal, kelompokAwal, jadwal
         </button>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="w-full min-w-[720px] text-sm">
           <thead className="border-b border-gray-200 bg-brand-surface">
             <tr>
               {['Tanggal', 'Jam', 'Materi', 'Pengajar', 'Prodi', 'Kelas', 'Status', ''].map((h, i) => (
@@ -525,6 +526,7 @@ export function JadwalClient({ pegawai, sesiAwal, slotAwal, kelompokAwal, jadwal
           [
             ['slot', 'Slot Waktu', Clock],
             ['pekan', 'Jadwal Pekan', CalendarDays],
+            ['materi', 'Pola Jadwal', CalendarRange],
             ['zoom', 'Kelas Zoom Jumat', Video],
             ['kelas', 'Sesi Kelas', CalendarClock],
             ['kelompok', 'Kelompok Pegawai', Users],
@@ -550,7 +552,7 @@ export function JadwalClient({ pegawai, sesiAwal, slotAwal, kelompokAwal, jadwal
           <div className={KARTU}>
             <h2 className="mb-3 font-semibold text-gray-800">Daftar slot waktu</h2>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full min-w-[640px] text-sm">
                 <thead className="border-b border-gray-200 bg-brand-surface">
                   <tr>
                     {['Nama', 'Kelompok', 'Hari', 'Jam', 'Urutan', 'Tipe', 'Status', ''].map((h, i) => (
@@ -733,7 +735,7 @@ export function JadwalClient({ pegawai, sesiAwal, slotAwal, kelompokAwal, jadwal
             </select>
           </label>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full min-w-[640px] text-sm">
               <thead className="border-b border-gray-200 bg-brand-surface">
                 <tr>
                   <th className="px-3 py-2 text-left font-semibold text-gray-700">Pekan</th>
@@ -782,6 +784,8 @@ export function JadwalClient({ pegawai, sesiAwal, slotAwal, kelompokAwal, jadwal
         </div>
       )}
 
+      {tab === 'materi' && <PolaJadwalPanel pegawai={daftarPegawai} />}
+
       {tab === 'kelompok' && (
         <div className={KARTU}>
           <h2 className="mb-3 font-semibold text-gray-800">Kelompok pegawai</h2>
@@ -790,7 +794,7 @@ export function JadwalClient({ pegawai, sesiAwal, slotAwal, kelompokAwal, jadwal
             dihitung memakai kelompok bawaan {kelompokBawaan?.nama ?? 'Pegawai & Dosen'}.
           </p>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full min-w-[640px] text-sm">
               <thead className="border-b border-gray-200 bg-brand-surface">
                 <tr>
                   {['Nama', 'Jabatan', 'Kelompok', 'Keterangan'].map((h, i) => (
@@ -851,7 +855,7 @@ export function JadwalClient({ pegawai, sesiAwal, slotAwal, kelompokAwal, jadwal
           <div className={KARTU}>
             <h2 className="mb-3 font-semibold text-gray-800">Sesi kelas (Kelas Zoom Jumat 20:00-21:15)</h2>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full min-w-[720px] text-sm">
                 <thead className="border-b border-gray-200 bg-brand-surface">
                   <tr>
                     {['Tanggal', 'Jam', 'Materi', 'Pengajar', 'Prodi', 'Kelas', 'Status', ''].map((h, i) => (
@@ -1029,7 +1033,7 @@ export function JadwalClient({ pegawai, sesiAwal, slotAwal, kelompokAwal, jadwal
           <div className={KARTU}>
             <h2 className="mb-3 font-semibold text-gray-800">Sesi kelas (Kelas Zoom Jumat 20:00-21:15)</h2>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full min-w-[720px] text-sm">
                 <thead className="border-b border-gray-200 bg-brand-surface">
                   <tr>
                     {['Tanggal', 'Jam', 'Materi', 'Pengajar', 'Prodi', 'Kelas', 'Status', ''].map((h, i) => (

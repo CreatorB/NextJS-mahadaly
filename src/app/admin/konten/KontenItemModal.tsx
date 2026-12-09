@@ -45,7 +45,7 @@ export function KontenItemModal({
   const unggah = async (file: File | undefined) => {
     if (!file) return
     if (!judul.trim()) {
-      toast.error('Isi judul dokumen dulu sebelum mengunggah berkas.')
+      toast.error('Isi judul dulu sebelum mengunggah berkas.')
       return
     }
     setMengunggah(true)
@@ -53,6 +53,7 @@ export function KontenItemModal({
       const fd = new FormData()
       fd.append('file', file)
       fd.append('judul', judul.trim())
+      fd.append('folder', def.grup === 'galeri' ? 'galeri' : 'materi')
       const res = await fetch('/api/admin/konten/upload', { method: 'POST', body: fd })
       const json = await res.json()
       if (!res.ok || !json.success) {
@@ -153,11 +154,19 @@ export function KontenItemModal({
                       ) : (
                         <Upload className="h-4 w-4" />
                       )}
-                      {mengunggah ? 'Mengunggah...' : 'Unggah berkas (PDF/DOC/XLS/PPT/ZIP)'}
+                      {mengunggah
+                        ? 'Mengunggah...'
+                        : def.grup === 'galeri'
+                          ? 'Unggah gambar (JPG/PNG/WEBP)'
+                          : 'Unggah berkas (PDF/DOC/XLS/PPT/ZIP)'}
                       <input
                         type="file"
                         className="hidden"
-                        accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip"
+                        accept={
+                          def.grup === 'galeri'
+                            ? '.jpg,.jpeg,.png,.webp'
+                            : '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip'
+                        }
                         disabled={mengunggah}
                         onChange={(e) => {
                           void unggah(e.target.files?.[0])
@@ -208,6 +217,22 @@ export function KontenItemModal({
             }
 
             const wajib = f.required
+            if (f.name === 'deskripsi' && f.tipe !== 'textarea') {
+              return (
+                <div key={f.name}>
+                  <label className="mb-1 block text-sm font-medium text-gray-700">
+                    {f.label}
+                    {wajib && <span className="text-red-500"> *</span>}
+                  </label>
+                  <input
+                    type="text"
+                    value={deskripsi}
+                    onChange={(e) => setDeskripsi(e.target.value)}
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                  />
+                </div>
+              )
+            }
             if (f.tipe === 'textarea') {
               return (
                 <div key={f.name}>

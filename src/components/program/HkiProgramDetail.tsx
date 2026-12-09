@@ -6,6 +6,7 @@ import { JadwalPsbSection } from '@/components/landing/JadwalPsbSection'
 import { MateriSection } from '@/components/landing/MateriSection'
 import { ProgramInfoCards } from '@/components/landing/ProgramInfoCards'
 import { GaleriSection } from '@/components/program/GaleriSection'
+import { ProgramJadwalSection } from '@/components/program/ProgramJadwalSection'
 import { ProgramPengajarSection, ProgramRingkasanSection } from '@/components/program/ProgramSections'
 import { KATEGORI_MAHADALY } from '@/lib/halaman-info'
 import {
@@ -204,6 +205,9 @@ export async function HkiProgramDetail({ searchParams }: Props) {
 
       {/* ===== TENAGA PENGAJAR ===== */}
       <ProgramPengajarSection slug="hki" />
+
+      {/* ===== JADWAL PERKULIAHAN (pola per pekan) ===== */}
+      <ProgramJadwalSection slug="hki" />
 
       {/* ===== GALERI FOTO ===== */}
       <GaleriSection id="galeri-hki" />

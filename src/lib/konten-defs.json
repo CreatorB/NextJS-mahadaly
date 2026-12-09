@@ -166,6 +166,8 @@
     { "key": "program.hki.pengajar.subjudul", "label": "Program HKI - Subjudul pengajar", "tipe": "teks", "grup": "program", "nilai": "Ustadz-ustadz yang mengajar di Prodi HKI, beserta jabatan dan posisinya." },
     { "key": "program.hki.info.judul", "label": "Program HKI - Judul info lengkap", "tipe": "teks", "grup": "program", "nilai": "Info Lengkap Ma'had Aly" },
     { "key": "program.hki.info.subjudul", "label": "Program HKI - Subjudul info lengkap", "tipe": "teks", "grup": "program", "nilai": "Visi, misi, tujuan, kurikulum, dan biaya Ma'had Aly." },
+    { "key": "program.hki.jadwal.judul", "label": "Program HKI - Judul jadwal", "tipe": "teks", "grup": "program", "nilai": "Jadwal Perkuliahan" },
+    { "key": "program.hki.jadwal.subjudul", "label": "Program HKI - Subjudul jadwal", "tipe": "teks", "grup": "program", "nilai": "Pola jadwal pekan berjalan beserta materi dan pengajarnya." },
 
     { "key": "galeri.judul", "label": "Judul galeri foto", "tipe": "teks", "grup": "galeri", "nilai": "Galeri Foto" },
     { "key": "galeri.subjudul", "label": "Subjudul galeri foto", "tipe": "teks", "grup": "galeri", "nilai": "Dokumentasi kegiatan dan fasilitas Ma'had Aly Imam Asy-Syathiby." }

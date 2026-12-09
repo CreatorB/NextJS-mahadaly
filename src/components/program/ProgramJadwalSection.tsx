@@ -2,9 +2,9 @@ import { CalendarDays, Clock, MapPin, Video } from 'lucide-react'
 import prisma from '@/lib/prisma'
 import { hitungMingguBulan } from '@/lib/jadwal-slot'
 import { getKontenMap } from '@/lib/konten'
+import { NAMA_HARI } from '@/lib/hari'
 import { tanggalHariIniWib, tanggalStringWib } from '@/lib/wib'
 
-const NAMA_HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']
 const NAMA_BULAN = [
   'Januari',
   'Februari',
@@ -21,6 +21,8 @@ const NAMA_BULAN = [
 ]
 /** Urutan tampilan hari: Senin sampai Minggu. */
 const URUTAN_HARI = [1, 2, 3, 4, 5, 6, 0]
+/** Kode program pada kolom `prodi`; baris tanpa prodi tetap ditampilkan. */
+const KODE_PRODI = 'HKI'
 
 type Baris = {
   id: number
@@ -46,7 +48,7 @@ const tanggalPanjang = (d: Date) =>
  * dari panel admin tab "Pola Jadwal". Pekan berjalan ditampilkan lebih dulu,
  * pola pekan lain ada di tabel ringkas.
  */
-export async function ProgramJadwalSection({ slug }: { slug: 'kias' | 'hki' }) {
+export async function ProgramJadwalSection({ slug }: { slug: 'hki' }) {
   const [konten, semua] = await Promise.all([
     getKontenMap(),
     prisma.jadwalMateriPekan.findMany({
@@ -59,24 +61,20 @@ export async function ProgramJadwalSection({ slug }: { slug: 'kias' | 'hki' }) {
   const judul = konten[`program.${slug}.jadwal.judul`]
   const subjudul = konten[`program.${slug}.jadwal.subjudul`]
 
-  const baris = semua as Baris[]
+  const baris = (semua as Baris[]).filter(
+    (b) => !b.prodi || b.prodi.toUpperCase() === KODE_PRODI,
+  )
   if (!judul || !baris.length) return null
 
   const bulan = tanggalStringWib().slice(0, 7)
   const hariIni = tanggalHariIniWib()
-  const mingguList = hitungMingguBulan(bulan)
-  const mingguIni = mingguList.find((m) =>
+  const mingguIni = hitungMingguBulan(bulan).find((m) =>
     m.hari.some((h) => h.getTime() === hariIni.getTime()),
   )
   const pekanBerjalan = mingguIni?.pekan ?? 1
-
-  const rangePerPekan = new Map<number, string[]>()
-  for (const m of mingguList) {
-    const list = rangePerPekan.get(m.pekan) ?? []
-    list.push(`${tanggalPanjang(m.mulai)} - ${tanggalPanjang(m.selesai)}`)
-    rangePerPekan.set(m.pekan, list)
-  }
-  const rentangPekan = (pekan: number) => (rangePerPekan.get(pekan) ?? []).join(', ')
+  const rentangMingguIni = mingguIni
+    ? `${tanggalPanjang(mingguIni.mulai)} - ${tanggalPanjang(mingguIni.selesai)}`
+    : ''
 
   const barisPekanBerjalan = baris.filter((b) => b.pekan === pekanBerjalan)
 
@@ -84,8 +82,6 @@ export async function ProgramJadwalSection({ slug }: { slug: 'kias' | 'hki' }) {
     hari,
     sesi: barisPekanBerjalan.filter((b) => b.hari === hari),
   })).filter((g) => g.sesi.length > 0)
-
-  const kolomPekan = [...new Set(baris.map((b) => b.pekan))].sort((a, b) => a - b)
 
   return (
     <section id="jadwal-program" className="py-16 px-4 bg-brand-surface">
@@ -96,7 +92,12 @@ export async function ProgramJadwalSection({ slug }: { slug: 'kias' | 'hki' }) {
           {perHari.length > 0 && (
             <p className="mt-3 inline-flex items-center gap-2 rounded-full border border-brand-primary/15 bg-white px-4 py-1.5 text-xs font-semibold text-brand-secondary">
               <CalendarDays className="h-4 w-4" />
-              {`Pekan ${pekanBerjalan}${rentangPekan(pekanBerjalan) ? ` - ${rentangPekan(pekanBerjalan)}` : ''}`}
+              {`Pekan ${pekanBerjalan}${rentangMingguIni ? ` - ${rentangMingguIni}` : ''}`}
+            </p>
+          )}
+          {perHari.length === 0 && (
+            <p className="mt-3 text-sm text-slate-500">
+              Jadwal pekan ini belum diumumkan. Pola jadwal lain bisa dilihat di bawah.
             </p>
           )}
         </div>
@@ -142,10 +143,10 @@ export async function ProgramJadwalSection({ slug }: { slug: 'kias' | 'hki' }) {
           </div>
         )}
 
-        {kolomPekan.length > 0 && (
+        {baris.length > 0 && (
           <details className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <summary className="cursor-pointer text-sm font-semibold text-brand-primary">
-              Lihat pola jadwal bulan ini
+              Lihat pola jadwal seluruh pekan
             </summary>
             <div className="mt-4 overflow-x-auto">
               <table className="w-full min-w-[560px] text-left text-sm">

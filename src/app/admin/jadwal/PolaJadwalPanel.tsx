@@ -39,8 +39,11 @@ const PEKAN = [1, 2, 3, 4]
 
 async function ambilPola(): Promise<Pola[]> {
   const res = await fetch('/api/admin/jadwal-materi')
-  const json = await res.json()
-  return json.success ? (json.data.jadwal ?? []) : []
+  const json = await res.json().catch(() => ({}))
+  if (!res.ok || !json.success) {
+    throw new Error(json.message ?? 'Gagal memuat pola jadwal')
+  }
+  return json.data.jadwal ?? []
 }
 
 /**
@@ -69,16 +72,26 @@ export function PolaJadwalPanel({ pegawai }: { pegawai: PegawaiOpsi[] }) {
   })
 
   const muat = async () => {
-    setPola(await ambilPola())
+    try {
+      setPola(await ambilPola())
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Gagal memuat pola jadwal')
+    }
   }
 
   useEffect(() => {
     let batal = false
     const jalankan = async () => {
-      const data = await ambilPola()
-      if (batal) return
-      setPola(data)
-      setMemuat(false)
+      try {
+        const data = await ambilPola()
+        if (batal) return
+        setPola(data)
+      } catch (e) {
+        if (batal) return
+        toast.error(e instanceof Error ? e.message : 'Gagal memuat pola jadwal')
+      } finally {
+        if (!batal) setMemuat(false)
+      }
     }
     void jalankan()
     return () => {
@@ -269,7 +282,9 @@ export function PolaJadwalPanel({ pegawai }: { pegawai: PegawaiOpsi[] }) {
           </label>
 
           <label className="block text-sm text-gray-700">
-            <span className="mb-1 block text-xs font-semibold uppercase">Catatan</span>
+            <span className="mb-1 block text-xs font-semibold uppercase">
+              Catatan (tampil di halaman publik)
+            </span>
             <input
               value={form.catatan}
               onChange={(e) => setForm((f) => ({ ...f, catatan: e.target.value }))}

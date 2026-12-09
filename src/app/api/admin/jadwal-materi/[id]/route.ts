@@ -3,11 +3,10 @@ import prisma from '@/lib/prisma'
 import { requireAdminApi } from '@/lib/kias-admin'
 import { fail, ok } from '@/types/api'
 import { catatRiwayat } from '@/lib/riwayat'
+import { normalisasiPola } from '@/lib/jadwal-materi'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
-
-const bersihkan = (v: unknown) => (v == null ? '' : String(v).trim())
 
 /**
  * PATCH /api/admin/jadwal-materi/[id]  -> ubah pola jadwal
@@ -22,36 +21,37 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
     const numId = Number(id)
     if (!Number.isFinite(numId)) return Response.json(fail('Pola jadwal tidak ditemukan.'), { status: 404 })
 
-    const body = (await req.json().catch(() => ({}))) as Record<string, unknown>
     const lama = await prisma.jadwalMateriPekan.findUnique({ where: { id: numId } })
     if (!lama) return Response.json(fail('Pola jadwal tidak ditemukan.'), { status: 404 })
 
-    const data: Record<string, unknown> = {}
-    if (body.pekan !== undefined) data.pekan = Number(body.pekan)
-    if (body.hari !== undefined) data.hari = Number(body.hari)
-    if (body.jamMulai !== undefined) data.jamMulai = bersihkan(body.jamMulai)
-    if (body.jamSelesai !== undefined) data.jamSelesai = bersihkan(body.jamSelesai)
-    if (body.materi !== undefined) data.materi = bersihkan(body.materi)
-    if (body.pengajarId !== undefined) data.pengajarId = body.pengajarId ? Number(body.pengajarId) : null
-    if (body.prodi !== undefined) data.prodi = bersihkan(body.prodi) || null
-    if (body.kelas !== undefined) data.kelas = bersihkan(body.kelas) || null
-    if (body.daring !== undefined) data.daring = Boolean(body.daring)
-    if (body.catatan !== undefined) data.catatan = bersihkan(body.catatan) || null
-    if (body.tampil !== undefined) data.tampil = Boolean(body.tampil)
+    const body = (await req.json().catch(() => ({}))) as Record<string, unknown>
+    const hasil = normalisasiPola(body, lama)
+    if ('error' in hasil) return Response.json(fail(hasil.error), { status: 400 })
+    const nilai = hasil.nilai
 
-    if (data.pekan !== undefined && (Number(data.pekan) < 1 || Number(data.pekan) > 4)) {
-      return Response.json(fail('Pekan harus 1 sampai 4.'), { status: 400 })
+    if (nilai.pengajarId && !(await prisma.pegawai.findUnique({ where: { id: nilai.pengajarId } }))) {
+      return Response.json(fail('Pengajar tidak ditemukan.'), { status: 400 })
     }
-    if (data.hari !== undefined && (Number(data.hari) < 0 || Number(data.hari) > 6)) {
-      return Response.json(fail('Hari tidak valid.'), { status: 400 })
-    }
-    if (data.jamMulai === '' || data.jamSelesai === '' || data.materi === '') {
-      return Response.json(fail('Jam dan materi wajib diisi.'), { status: 400 })
+
+    const kembar = await prisma.jadwalMateriPekan.findFirst({
+      where: {
+        id: { not: numId },
+        pekan: nilai.pekan,
+        hari: nilai.hari,
+        jamMulai: nilai.jamMulai,
+        jamSelesai: nilai.jamSelesai,
+        materi: nilai.materi,
+      },
+    })
+    if (kembar) {
+      return Response.json(fail('Sesi dengan materi dan jam yang sama sudah ada di pekan ini.'), {
+        status: 400,
+      })
     }
 
     const tersimpan = await prisma.jadwalMateriPekan.update({
       where: { id: numId },
-      data: data as never,
+      data: nilai,
     })
 
     await catatRiwayat({

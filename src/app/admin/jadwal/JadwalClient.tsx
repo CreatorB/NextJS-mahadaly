@@ -69,7 +69,7 @@ interface Props {
   jadwalAwal: JadwalItem[]
 }
 
-const KARTU = 'rounded-xl border border-gray-200 bg-white p-4'
+const KARTU = 'min-w-0 rounded-xl border border-gray-200 bg-white p-4'
 const INPUT =
   'w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-brand-primary'
 const TOMBOL =
@@ -432,7 +432,7 @@ export function JadwalClient({ pegawai, sesiAwal, slotAwal, kelompokAwal, jadwal
         </button>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="w-full min-w-[720px] text-sm">
           <thead className="border-b border-gray-200 bg-brand-surface">
             <tr>
               {['Tanggal', 'Jam', 'Materi', 'Pengajar', 'Prodi', 'Kelas', 'Status', ''].map((h, i) => (
@@ -552,7 +552,7 @@ export function JadwalClient({ pegawai, sesiAwal, slotAwal, kelompokAwal, jadwal
           <div className={KARTU}>
             <h2 className="mb-3 font-semibold text-gray-800">Daftar slot waktu</h2>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full min-w-[640px] text-sm">
                 <thead className="border-b border-gray-200 bg-brand-surface">
                   <tr>
                     {['Nama', 'Kelompok', 'Hari', 'Jam', 'Urutan', 'Tipe', 'Status', ''].map((h, i) => (
@@ -735,7 +735,7 @@ export function JadwalClient({ pegawai, sesiAwal, slotAwal, kelompokAwal, jadwal
             </select>
           </label>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full min-w-[640px] text-sm">
               <thead className="border-b border-gray-200 bg-brand-surface">
                 <tr>
                   <th className="px-3 py-2 text-left font-semibold text-gray-700">Pekan</th>
@@ -794,7 +794,7 @@ export function JadwalClient({ pegawai, sesiAwal, slotAwal, kelompokAwal, jadwal
             dihitung memakai kelompok bawaan {kelompokBawaan?.nama ?? 'Pegawai & Dosen'}.
           </p>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full min-w-[640px] text-sm">
               <thead className="border-b border-gray-200 bg-brand-surface">
                 <tr>
                   {['Nama', 'Jabatan', 'Kelompok', 'Keterangan'].map((h, i) => (
@@ -855,7 +855,7 @@ export function JadwalClient({ pegawai, sesiAwal, slotAwal, kelompokAwal, jadwal
           <div className={KARTU}>
             <h2 className="mb-3 font-semibold text-gray-800">Sesi kelas (Kelas Zoom Jumat 20:00-21:15)</h2>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full min-w-[720px] text-sm">
                 <thead className="border-b border-gray-200 bg-brand-surface">
                   <tr>
                     {['Tanggal', 'Jam', 'Materi', 'Pengajar', 'Prodi', 'Kelas', 'Status', ''].map((h, i) => (
@@ -1033,7 +1033,7 @@ export function JadwalClient({ pegawai, sesiAwal, slotAwal, kelompokAwal, jadwal
           <div className={KARTU}>
             <h2 className="mb-3 font-semibold text-gray-800">Sesi kelas (Kelas Zoom Jumat 20:00-21:15)</h2>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full min-w-[720px] text-sm">
                 <thead className="border-b border-gray-200 bg-brand-surface">
                   <tr>
                     {['Tanggal', 'Jam', 'Materi', 'Pengajar', 'Prodi', 'Kelas', 'Status', ''].map((h, i) => (

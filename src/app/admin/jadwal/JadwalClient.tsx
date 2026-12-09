@@ -1,10 +1,11 @@
 'use client'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { CalendarClock, CalendarDays, Clock, FileDown, Plus, Save, Trash2, Users, Video } from 'lucide-react'
+import { CalendarClock, CalendarDays, CalendarRange, Clock, FileDown, Plus, Save, Trash2, Users, Video } from 'lucide-react'
 import { NAMA_HARI } from '@/lib/hari'
 import { tanggalStringWib } from '@/lib/wib'
 import { ExportLink } from '@/components/admin/ExportButtons'
+import { PolaJadwalPanel } from '@/app/admin/jadwal/PolaJadwalPanel'
 
 interface SlotItem {
   id: number
@@ -77,7 +78,7 @@ const TOMBOL_ABU =
   'inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50'
 
 export function JadwalClient({ pegawai, sesiAwal, slotAwal, kelompokAwal, jadwalAwal }: Props) {
-  const [tab, setTab] = useState<'slot' | 'pekan' | 'zoom' | 'kelas' | 'kelompok'>('slot')
+  const [tab, setTab] = useState<'slot' | 'pekan' | 'materi' | 'zoom' | 'kelas' | 'kelompok'>('slot')
   const [slot, setSlot] = useState<SlotItem[]>(slotAwal)
   const [kelompok, setKelompok] = useState<KelompokItem[]>(kelompokAwal)
   const [jadwal, setJadwal] = useState<JadwalItem[]>(jadwalAwal)
@@ -525,6 +526,7 @@ export function JadwalClient({ pegawai, sesiAwal, slotAwal, kelompokAwal, jadwal
           [
             ['slot', 'Slot Waktu', Clock],
             ['pekan', 'Jadwal Pekan', CalendarDays],
+            ['materi', 'Pola Jadwal', CalendarRange],
             ['zoom', 'Kelas Zoom Jumat', Video],
             ['kelas', 'Sesi Kelas', CalendarClock],
             ['kelompok', 'Kelompok Pegawai', Users],
@@ -781,6 +783,8 @@ export function JadwalClient({ pegawai, sesiAwal, slotAwal, kelompokAwal, jadwal
           </p>
         </div>
       )}
+
+      {tab === 'materi' && <PolaJadwalPanel pegawai={daftarPegawai} />}
 
       {tab === 'kelompok' && (
         <div className={KARTU}>

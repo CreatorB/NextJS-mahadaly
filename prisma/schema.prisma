@@ -101,6 +101,7 @@ model Pegawai {
   jadwalShift      JadwalShift[]
   jadwalPekan      JadwalPegawai[]
   sesiKelas        SesiKelas[]
+  jadwalMateriPekan JadwalMateriPekan[]
   ketersediaan     KetersediaanPengajar[]
   badalSebagaiAsli TransaksiBadal[] @relation("badalAsli")
   badalSebagaiPengganti TransaksiBadal[] @relation("badalPengganti")
@@ -286,6 +287,32 @@ model SesiKelas {
   @@index([tanggal])
   @@index([pengajarId])
   @@map("sesi_kelas")
+}
+
+/// Pola jadwal per pekan: materi + pengajar untuk tiap hari & jam.
+///
+/// Berlaku berulang tiap bulan (pekan 1-4, sama seperti rotasi jadwal
+/// pegawai). Dipakai untuk tabel jadwal perkuliahan yang diumumkan admin.
+model JadwalMateriPekan {
+  id         Int        @id @default(autoincrement())
+  pekan      Int
+  hari       Int
+  jamMulai   String   @map("jam_mulai")
+  jamSelesai String   @map("jam_selesai")
+  materi     String
+  pengajarId Int?     @map("pengajar_id")
+  pengajar   Pegawai? @relation(fields: [pengajarId], references: [id], onDelete: SetNull)
+  prodi      String?
+  kelas      String?
+  daring     Boolean  @default(false)
+  catatan    String?  @db.Text
+  tampil     Boolean  @default(true)
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@index([pekan, hari])
+  @@index([pengajarId])
+  @@map("jadwal_materi_pekan")
 }
 
 model KetersediaanPengajar {

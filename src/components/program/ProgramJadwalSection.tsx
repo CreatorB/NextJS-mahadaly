@@ -109,31 +109,34 @@ export async function ProgramJadwalSection({ slug }: { slug: 'hki' }) {
                 <h3 className="font-bold text-brand-primary mb-3">{NAMA_HARI[hari]}</h3>
                 <ul className="space-y-2">
                   {sesi.map((s) => (
-                    <li
-                      key={s.id}
-                      className="flex flex-col gap-1 rounded-xl bg-brand-surface/70 px-4 py-3 sm:flex-row sm:items-center sm:gap-4"
-                    >
-                      <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-gray-800 sm:w-40">
-                        <Clock className="h-4 w-4 text-brand-primary" />
-                        {`${s.jamMulai} - ${s.jamSelesai}`}
-                      </span>
-                      <span className="text-sm font-medium text-gray-800">{s.materi}</span>
-                      {s.pengajar && <span className="text-sm text-slate-600">{s.pengajar.nama}</span>}
-                      <span className="sm:ml-auto inline-flex items-center gap-1.5 rounded-full border border-brand-primary/20 bg-white px-3 py-1 text-xs font-semibold text-brand-secondary">
-                        {s.daring ? (
-                          <>
-                            <Video className="h-3.5 w-3.5" />
-                            Online
-                          </>
-                        ) : (
-                          <>
-                            <MapPin className="h-3.5 w-3.5" />
-                            Tatap muka
-                          </>
-                        )}
-                      </span>
+                    <li key={s.id} className="rounded-xl bg-brand-surface/70 px-4 py-3">
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+                        <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-gray-800 sm:w-36 sm:shrink-0">
+                          <Clock className="h-4 w-4 text-brand-primary" />
+                          {`${s.jamMulai} - ${s.jamSelesai}`}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-sm font-medium text-gray-800">{s.materi}</span>
+                          {s.pengajar && (
+                            <span className="block text-xs text-slate-600">{s.pengajar.nama}</span>
+                          )}
+                        </span>
+                        <span className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full border border-brand-primary/20 bg-white px-3 py-1 text-xs font-semibold text-brand-secondary sm:ml-auto sm:self-center">
+                          {s.daring ? (
+                            <>
+                              <Video className="h-3.5 w-3.5" />
+                              Online
+                            </>
+                          ) : (
+                            <>
+                              <MapPin className="h-3.5 w-3.5" />
+                              Tatap muka
+                            </>
+                          )}
+                        </span>
+                      </div>
                       {s.catatan && (
-                        <span className="text-xs text-slate-500 sm:w-full sm:pl-40">{s.catatan}</span>
+                        <p className="mt-1 text-xs text-slate-500 sm:pl-40">{s.catatan}</p>
                       )}
                     </li>
                   ))}

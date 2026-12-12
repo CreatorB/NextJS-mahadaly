@@ -105,7 +105,7 @@ export async function ProgramJadwalSection({ slug }: { slug: 'hki' }) {
       libur: tanggal ? (liburPerTanggal.get(tanggal.getTime()) ?? null) : null,
       sesi: barisPekanBerjalan.filter((b) => b.hari === hari),
     }
-  }).filter((g) => g.sesi.length > 0)
+  }).filter((g) => g.sesi.length > 0 || g.libur)
 
   return (
     <section id="jadwal-program" className="py-16 px-4 bg-brand-surface">

@@ -26,7 +26,7 @@ export const MAKS_PANJANG_NAMA_LIBUR = 120
 /** Parse tanggal 'YYYY-MM-DD' secara ketat (tolak 31 Feb dan sejenis). */
 export function parseTanggalLibur(nilai: string | null | undefined): Date | null {
   if (!nilai) return null
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(nilai.trim())
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(nilai).trim())
   if (!m) return null
   const tahun = Number(m[1])
   const bulan = Number(m[2])

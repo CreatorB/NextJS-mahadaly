@@ -31,10 +31,12 @@ export default async function AdminJadwalPage() {
     prisma.hariLibur.findMany({ select: { tanggalMulai: true, tanggalSelesai: true } }),
   ])
 
+  const tanggalSesi = new Set(sesi.map((s) => s.tanggal.toISOString().slice(0, 10)))
   const liburTanggal = new Set<string>()
   for (const h of hariLibur) {
     for (const t of daftarTanggalPeriode(h.tanggalMulai, h.tanggalSelesai)) {
-      liburTanggal.add(t.toISOString().slice(0, 10))
+      const kunci = t.toISOString().slice(0, 10)
+      if (tanggalSesi.has(kunci)) liburTanggal.add(kunci)
     }
   }
 

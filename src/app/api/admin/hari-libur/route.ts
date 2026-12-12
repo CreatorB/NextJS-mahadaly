@@ -15,6 +15,7 @@ export const runtime = 'nodejs'
 
 interface Body {
   tanggal?: string
+  tanggalMulai?: string
   tanggalSelesai?: string
   nama?: string
   jenis?: string
@@ -23,7 +24,9 @@ interface Body {
 /**
  * Hari libur / tanggal merah: tidak dihitung sebagai alpa.
  * Satu baris = satu periode (tanggal mulai sampai tanggal selesai).
- * GET -> daftar periode (query: dari, sampai) | POST -> tambah/ubah | DELETE -> hapus.
+ * GET -> daftar periode (query: dari, sampai; yang beririsan dengan rentang) |
+ * POST -> tambah/ubah (body: tanggalMulai atau tanggal, tanggalSelesai, nama, jenis) |
+ * DELETE -> hapus satu periode.
  */
 export async function GET(req: NextRequest) {
   try {
@@ -64,10 +67,10 @@ export async function POST(req: NextRequest) {
     const session = await requireAdminApi(req)
     if (!session) return Response.json(fail('Akses ditolak'), { status: 401 })
 
-    const body = (await req.json().catch(() => ({}))) as Body
+    const body = ((await req.json().catch(() => ({}))) ?? {}) as Body
     const cek = validasiPeriodeLibur({
       nama: body.nama,
-      tanggalMulai: body.tanggal,
+      tanggalMulai: body.tanggalMulai ?? body.tanggal,
       tanggalSelesai: body.tanggalSelesai,
     })
     const mulai = cek.tanggalMulai
@@ -147,6 +150,9 @@ export async function POST(req: NextRequest) {
     )
   } catch (e) {
     console.error(e)
+    if (e && typeof e === 'object' && 'code' in e && (e as { code?: string }).code === 'P2002') {
+      return Response.json(fail('Tanggal itu sudah tercatat sebagai hari libur.'), { status: 400 })
+    }
     return Response.json(fail('Terjadi kesalahan saat menyimpan hari libur.'), { status: 500 })
   }
 }

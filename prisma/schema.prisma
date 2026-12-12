@@ -209,6 +209,7 @@ model HariLibur {
   createdAt      DateTime @default(now()) @map("created_at")
 
   @@unique([tanggalMulai], map: "hari_libur_tanggal_key")
+  @@index([tanggalSelesai], map: "hari_libur_tanggal_selesai_idx")
   @@map("hari_libur")
 }
 

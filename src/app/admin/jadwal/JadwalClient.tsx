@@ -432,6 +432,18 @@ export function JadwalClient({
     toast.success('Template jadwal diunduh')
   }
 
+  const selTanggalSesi = (tanggal: string) => (
+    <span className="inline-flex flex-wrap items-center gap-2">
+      {tanggal}
+      {setLibur.has(tanggal) && (
+        <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-xs font-medium text-rose-800">
+          <CalendarOff className="h-3 w-3" />
+          Libur
+        </span>
+      )}
+    </span>
+  )
+
   const panelSesi = (judul: string, daftar: SesiItem[]) => (
     <div className={KARTU}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -461,17 +473,7 @@ export function JadwalClient({
             )}
             {daftar.map((s) => (
               <tr key={s.id}>
-                <td className="px-3 py-2">
-                  <span className="inline-flex flex-wrap items-center gap-2">
-                    {s.tanggal}
-                    {setLibur.has(s.tanggal) && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-xs font-medium text-rose-800">
-                        <CalendarOff className="h-3 w-3" />
-                        Libur
-                      </span>
-                    )}
-                  </span>
-                </td>
+                <td className="px-3 py-2">{selTanggalSesi(s.tanggal)}</td>
                 <td className="px-3 py-2">
                   {s.jamMulai}-{s.jamSelesai}
                 </td>
@@ -894,7 +896,7 @@ export function JadwalClient({
                   )}
                   {sesi.map((s) => (
                     <tr key={s.id}>
-                      <td className="px-3 py-2">{s.tanggal}</td>
+                      <td className="px-3 py-2">{selTanggalSesi(s.tanggal)}</td>
                       <td className="px-3 py-2">
                         {s.jamMulai}-{s.jamSelesai}
                       </td>
@@ -1072,7 +1074,7 @@ export function JadwalClient({
                   )}
                   {sesi.map((s) => (
                     <tr key={s.id}>
-                      <td className="px-3 py-2">{s.tanggal}</td>
+                      <td className="px-3 py-2">{selTanggalSesi(s.tanggal)}</td>
                       <td className="px-3 py-2">
                         {s.jamMulai}-{s.jamSelesai}
                       </td>

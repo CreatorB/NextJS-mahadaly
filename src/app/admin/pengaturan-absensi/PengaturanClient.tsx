@@ -226,7 +226,7 @@ export function PengaturanClient({ awal, shift, hariLibur, pegawai, jadwal }: Pr
         return
       }
       toast.success(data.message ?? 'Hari libur disimpan.')
-      setLiburForm({ ...liburForm, nama: '' })
+      setLiburForm((f) => ({ ...f, nama: '' }))
       router.refresh()
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Terjadi kesalahan jaringan.')

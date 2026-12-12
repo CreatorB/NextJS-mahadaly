@@ -1,4 +1,5 @@
 import prisma from '@/lib/prisma'
+import { jumlahHariRentang } from '@/lib/libur'
 import { LABEL_METODE } from '@/lib/metode-absensi'
 
 /**
@@ -530,7 +531,11 @@ async function ambilKaryawan(periode: Periode): Promise<DataKaryawan> {
       },
       orderBy: { createdAt: 'desc' },
     }),
-    prisma.hariLibur.count(),
+    prisma.hariLibur
+      .findMany({ select: { tanggalMulai: true, tanggalSelesai: true } })
+      .then((rows) =>
+        rows.reduce((n, r) => n + jumlahHariRentang(r.tanggalMulai, r.tanggalSelesai), 0),
+      ),
     prisma.shift.count({ where: { isActive: true } }),
   ])
 

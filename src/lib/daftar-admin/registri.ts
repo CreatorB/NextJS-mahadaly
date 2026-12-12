@@ -12,6 +12,7 @@
  */
 
 import prisma from '@/lib/prisma'
+import { formatPeriodeLibur } from '@/lib/libur'
 import type { BarisTabel } from '@/lib/daftar-tools'
 import { terapkanImpor, parseYaTidak, type HasilImpor } from '@/lib/import-daftar'
 
@@ -504,10 +505,14 @@ const shift: DefinisiDaftar = {
 const hariLibur: DefinisiDaftar = {
   label: 'Hari Libur',
   tabel: async () => {
-    const rows = await prisma.hariLibur.findMany({ orderBy: { tanggal: 'asc' } })
+    const rows = await prisma.hariLibur.findMany({ orderBy: { tanggalMulai: 'asc' } })
     return {
-      header: ['Tanggal', 'Nama', 'Jenis'],
-      rows: rows.map((r) => [tgl(r.tanggal), r.nama, r.jenis]),
+      header: ['Periode', 'Nama', 'Jenis'],
+      rows: rows.map((r) => [
+        formatPeriodeLibur(r.tanggalMulai, r.tanggalSelesai),
+        r.nama,
+        r.jenis,
+      ]),
     }
   },
 }

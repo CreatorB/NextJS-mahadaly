@@ -1,8 +1,9 @@
-import { CalendarDays, Clock, MapPin, Video } from 'lucide-react'
+import { CalendarDays, CalendarOff, Clock, MapPin, Video } from 'lucide-react'
 import prisma from '@/lib/prisma'
 import { hitungMingguBulan } from '@/lib/jadwal-slot'
 import { getKontenMap } from '@/lib/konten'
 import { NAMA_HARI } from '@/lib/hari'
+import { daftarTanggalPeriode } from '@/lib/libur'
 import { tanggalHariIniWib, tanggalStringWib } from '@/lib/wib'
 
 const NAMA_BULAN = [
@@ -49,13 +50,28 @@ const tanggalPanjang = (d: Date) =>
  * pola pekan lain ada di tabel ringkas.
  */
 export async function ProgramJadwalSection({ slug }: { slug: 'hki' }) {
-  const [konten, semua] = await Promise.all([
+  const bulan = tanggalStringWib().slice(0, 7)
+  const hariIni = tanggalHariIniWib()
+  const mingguIni = hitungMingguBulan(bulan).find((m) =>
+    m.hari.some((h) => h.getTime() === hariIni.getTime()),
+  )
+
+  const [konten, semua, hariLibur] = await Promise.all([
     getKontenMap(),
     prisma.jadwalMateriPekan.findMany({
       where: { tampil: true },
       include: { pengajar: { select: { id: true, nama: true } } },
       orderBy: [{ pekan: 'asc' }, { hari: 'asc' }, { jamMulai: 'asc' }, { id: 'asc' }],
     }),
+    mingguIni
+      ? prisma.hariLibur.findMany({
+          where: {
+            tanggalMulai: { lte: mingguIni.selesai },
+            tanggalSelesai: { gte: mingguIni.mulai },
+          },
+          select: { tanggalMulai: true, tanggalSelesai: true, nama: true },
+        })
+      : Promise.resolve([]),
   ])
 
   const judul = konten[`program.${slug}.jadwal.judul`]
@@ -66,11 +82,13 @@ export async function ProgramJadwalSection({ slug }: { slug: 'hki' }) {
   )
   if (!judul || !baris.length) return null
 
-  const bulan = tanggalStringWib().slice(0, 7)
-  const hariIni = tanggalHariIniWib()
-  const mingguIni = hitungMingguBulan(bulan).find((m) =>
-    m.hari.some((h) => h.getTime() === hariIni.getTime()),
-  )
+  const liburPerTanggal = new Map<number, string>()
+  for (const h of hariLibur) {
+    for (const t of daftarTanggalPeriode(h.tanggalMulai, h.tanggalSelesai)) {
+      liburPerTanggal.set(t.getTime(), h.nama)
+    }
+  }
+
   const pekanBerjalan = mingguIni?.pekan ?? 1
   const rentangMingguIni = mingguIni
     ? `${tanggalPanjang(mingguIni.mulai)} - ${tanggalPanjang(mingguIni.selesai)}`
@@ -78,10 +96,16 @@ export async function ProgramJadwalSection({ slug }: { slug: 'hki' }) {
 
   const barisPekanBerjalan = baris.filter((b) => b.pekan === pekanBerjalan)
 
-  const perHari = URUTAN_HARI.map((hari) => ({
-    hari,
-    sesi: barisPekanBerjalan.filter((b) => b.hari === hari),
-  })).filter((g) => g.sesi.length > 0)
+  const perHari = URUTAN_HARI.map((hari) => {
+    const tanggal = mingguIni
+      ? new Date(mingguIni.mulai.getTime() + ((hari + 6) % 7) * 86400000)
+      : null
+    return {
+      hari,
+      libur: tanggal ? (liburPerTanggal.get(tanggal.getTime()) ?? null) : null,
+      sesi: barisPekanBerjalan.filter((b) => b.hari === hari),
+    }
+  }).filter((g) => g.sesi.length > 0)
 
   return (
     <section id="jadwal-program" className="py-16 px-4 bg-brand-surface">
@@ -104,9 +128,22 @@ export async function ProgramJadwalSection({ slug }: { slug: 'hki' }) {
 
         {perHari.length > 0 && (
           <div className="space-y-4">
-            {perHari.map(({ hari, sesi }) => (
+            {perHari.map(({ hari, libur, sesi }) => (
               <div key={hari} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <h3 className="font-bold text-brand-primary mb-3">{NAMA_HARI[hari]}</h3>
+                <div className="mb-3 flex flex-wrap items-center gap-2">
+                  <h3 className="font-bold text-brand-primary">{NAMA_HARI[hari]}</h3>
+                  {libur && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-800">
+                      <CalendarOff className="h-3.5 w-3.5" />
+                      Libur
+                    </span>
+                  )}
+                </div>
+                {libur && (
+                  <p className="mb-2 text-xs text-slate-600">
+                    Hari libur: {libur}. Kelas tidak dilaksanakan.
+                  </p>
+                )}
                 <ul className="space-y-2">
                   {sesi.map((s) => (
                     <li key={s.id} className="rounded-xl bg-brand-surface/70 px-4 py-3">

@@ -52,6 +52,7 @@ interface Props {
   pengajuan: PengajuanView[]
   absenDaring: boolean
   jadwal: JadwalView[]
+  libur: string | null
 }
 
 type Metode = 'gps' | 'wifi' | 'daring'
@@ -110,6 +111,7 @@ export function AbsenClient({
   pengajuan,
   absenDaring,
   jadwal,
+  libur,
 }: Props) {
   const router = useRouter()
   const [metode, setMetode] = useState<Metode>('gps')
@@ -274,6 +276,12 @@ export function AbsenClient({
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-sm text-gray-500">{tanggalPanjang(hariIni?.tanggal ?? tanggalStringWib())}</p>
+            {libur && (
+              <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-rose-100 px-3 py-1.5 text-sm font-medium text-rose-800">
+                <CalendarOff className="h-4 w-4" />
+                Libur
+              </span>
+            )}
             <p className="mt-1 text-lg font-semibold text-gray-900">
               Jam kerja: {pengaturan.jamMasuk.slice(0, 5)} - {pengaturan.jamPulang.slice(0, 5)} WIB
               <span className="ml-2 text-sm font-normal text-gray-500">
@@ -338,8 +346,20 @@ export function AbsenClient({
       </div>
 
       <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
-        <h2 className="font-semibold text-gray-900">Jadwal hari ini</h2>
-        {jadwal.length === 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-semibold text-gray-900">Jadwal hari ini</h2>
+          {libur && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-100 px-3 py-1.5 text-sm font-medium text-rose-800">
+              <CalendarOff className="h-4 w-4" />
+              Libur
+            </span>
+          )}
+        </div>
+        {libur ? (
+          <p className="mt-2 text-sm text-gray-600">
+            Hari libur: {libur}. Sesi hari ini tidak dijalankan.
+          </p>
+        ) : jadwal.length === 0 ? (
           <p className="mt-2 text-sm text-gray-500">Tidak ada jadwal hari ini.</p>
         ) : (
           <ul className="mt-3 space-y-2">

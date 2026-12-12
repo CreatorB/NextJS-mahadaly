@@ -3,7 +3,7 @@ import { getSession } from '@/lib/auth'
 import { redirect } from 'next/navigation'
 import { ambilPegawaiDariUserId } from '@/lib/pegawai'
 import { ambilPengaturanAbsensi, tanggalHariIniWib } from '@/lib/absensi'
-import { muatKonteksJadwal, jamKerjaUntuk, slotUntukTanggal } from '@/lib/jadwal'
+import { muatKonteksJadwal, jamKerjaUntuk, namaHariLibur, slotUntukTanggal } from '@/lib/jadwal'
 import { AbsenClient, type BarisAbsensi, type JadwalView, type PengajuanView } from './AbsenClient'
 
 export const dynamic = 'force-dynamic'
@@ -41,15 +41,18 @@ export default async function AbsenPage() {
     }),
   ])
 
-  const sesiHariIni = await prisma.sesiKelas.findMany({
-    where: { pengajarId: pegawai.id, tanggal: hariIni },
-    include: { slot: true },
-    orderBy: [{ jamMulai: 'asc' }],
-  })
-
   const konteks = await muatKonteksJadwal(pengaturan, { dari: hariIni, sampai: hariIni })
   const jamKerja = jamKerjaUntuk(konteks, pegawai, hariIni)
   const slotHariIni = slotUntukTanggal(konteks, pegawai, hariIni)
+  const namaLibur = namaHariLibur(konteks, hariIni)
+
+  const sesiHariIni = namaLibur
+    ? []
+    : await prisma.sesiKelas.findMany({
+        where: { pengajarId: pegawai.id, tanggal: hariIni },
+        include: { slot: true },
+        orderBy: [{ jamMulai: 'asc' }],
+      })
 
   const jadwalView: JadwalView[] = [
     ...sesiHariIni.map((s) => ({
@@ -107,6 +110,7 @@ export default async function AbsenPage() {
       pengajuan={daftarPengajuan.map(kePengajuan)}
       absenDaring={pegawai.absenDaring}
       jadwal={jadwalView}
+      libur={namaLibur}
     />
   )
 }

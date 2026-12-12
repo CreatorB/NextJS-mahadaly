@@ -199,13 +199,16 @@ model JadwalShift {
 }
 
 /// Hari libur / tanggal merah: tidak dihitung sebagai alpa.
+/// Satu baris = satu periode (tanggal mulai sampai tanggal selesai).
 model HariLibur {
-  id        Int      @id @default(autoincrement())
-  tanggal   DateTime @unique @db.Date
-  nama      String
-  jenis     String   @default("libur") // libur | nasional | cuti_umum
-  createdAt DateTime @default(now()) @map("created_at")
+  id             Int      @id @default(autoincrement())
+  tanggalMulai   DateTime @map("tanggal") @db.Date
+  tanggalSelesai DateTime @map("tanggal_selesai") @db.Date
+  nama           String
+  jenis          String   @default("libur") // libur | nasional | cuti_umum
+  createdAt      DateTime @default(now()) @map("created_at")
 
+  @@unique([tanggalMulai], map: "hari_libur_tanggal_key")
   @@map("hari_libur")
 }
 

@@ -10,7 +10,7 @@ export default async function AdminPengaturanAbsensiPage() {
 
   const [shift, hariLibur, pegawai, jadwal] = await Promise.all([
     prisma.shift.findMany({ orderBy: { nama: 'asc' } }),
-    prisma.hariLibur.findMany({ orderBy: { tanggal: 'asc' }, take: 120 }),
+    prisma.hariLibur.findMany({ orderBy: { tanggalMulai: 'asc' }, take: 120 }),
     prisma.pegawai.findMany({
       where: { isActive: true },
       orderBy: { nama: 'asc' },
@@ -46,7 +46,8 @@ export default async function AdminPengaturanAbsensiPage() {
       }))}
       hariLibur={hariLibur.map((h) => ({
         id: h.id,
-        tanggal: h.tanggal.toISOString().slice(0, 10),
+        tanggalMulai: h.tanggalMulai.toISOString().slice(0, 10),
+        tanggalSelesai: h.tanggalSelesai.toISOString().slice(0, 10),
         nama: h.nama,
         jenis: h.jenis,
       }))}

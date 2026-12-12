@@ -15,6 +15,7 @@ import {
   CalendarOff,
 } from 'lucide-react'
 import { NAMA_HARI } from '@/lib/hari'
+import { formatPeriodeLiburTeks, validasiPeriodeLibur } from '@/lib/libur'
 import { tanggalStringWib } from '@/lib/wib'
 import { DaftarEkspor } from '@/components/admin/DaftarEkspor'
 
@@ -30,7 +31,8 @@ interface ShiftItem {
 
 interface LiburItem {
   id: number
-  tanggal: string
+  tanggalMulai: string
+  tanggalSelesai: string
   nama: string
   jenis: string
 }
@@ -197,8 +199,13 @@ export function PengaturanClient({ awal, shift, hariLibur, pegawai, jadwal }: Pr
   }
 
   const tambahLibur = async () => {
-    if (!liburForm.nama.trim()) {
-      toast.error('Nama hari libur wajib diisi.')
+    const cek = validasiPeriodeLibur({
+      nama: liburForm.nama,
+      tanggalMulai: liburForm.tanggal,
+      tanggalSelesai: liburForm.tanggalSelesai || liburForm.tanggal,
+    })
+    if (!cek.ok) {
+      toast.error(cek.pesan)
       return
     }
     setLoading(true)
@@ -209,7 +216,7 @@ export function PengaturanClient({ awal, shift, hariLibur, pegawai, jadwal }: Pr
         body: JSON.stringify({
           tanggal: liburForm.tanggal,
           tanggalSelesai: liburForm.tanggalSelesai || liburForm.tanggal,
-          nama: liburForm.nama,
+          nama: cek.nama,
           jenis: liburForm.jenis,
         }),
       })
@@ -228,11 +235,12 @@ export function PengaturanClient({ awal, shift, hariLibur, pegawai, jadwal }: Pr
     }
   }
 
-  const hapusLibur = async (id: number) => {
-    if (!confirm('Hapus hari libur ini?')) return
+  const hapusLibur = async (h: LiburItem) => {
+    const periode = formatPeriodeLiburTeks(h.tanggalMulai, h.tanggalSelesai)
+    if (!confirm(`Hapus hari libur "${h.nama}" (${periode})?`)) return
     setLoading(true)
     try {
-      const res = await fetch(`/api/admin/hari-libur?id=${id}`, { method: 'DELETE' })
+      const res = await fetch(`/api/admin/hari-libur?id=${h.id}`, { method: 'DELETE' })
       const data = await res.json()
       if (!res.ok || !data.success) {
         toast.error(data?.message ?? 'Hari libur gagal dihapus.')
@@ -702,8 +710,8 @@ export function PengaturanClient({ awal, shift, hariLibur, pegawai, jadwal }: Pr
       <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
         <h2 className="mb-3 font-semibold text-gray-900">Hari Libur / Tanggal Merah</h2>
         <p className="mb-4 text-xs text-gray-500">
-          Tanggal libur tidak dihitung sebagai alpa pada rekap. Isi satu tanggal, atau isi rentang dengan
-          mengisi kolom &quot;Sampai&quot;.
+          Tanggal libur tidak dihitung sebagai alpa pada rekap. Satu baris = satu periode: isi tanggal
+          mulai, lalu isi kolom &quot;Sampai&quot; bila libur beberapa hari (maksimal 90 hari).
         </p>
 
         <div className="mb-4 flex flex-wrap items-end gap-2">
@@ -765,7 +773,7 @@ export function PengaturanClient({ awal, shift, hariLibur, pegawai, jadwal }: Pr
           <table className="w-full text-sm">
             <thead className="border-b border-gray-200 bg-brand-surface">
               <tr>
-                {['Tanggal', 'Nama', 'Jenis', ''].map((h, i) => (
+                {['Periode', 'Nama', 'Jenis', ''].map((h, i) => (
                   <th key={`${h}-${i}`} className="px-3 py-2 text-left font-semibold text-gray-700">
                     {h}
                   </th>
@@ -782,12 +790,14 @@ export function PengaturanClient({ awal, shift, hariLibur, pegawai, jadwal }: Pr
               )}
               {hariLibur.map((h) => (
                 <tr key={h.id}>
-                  <td className="px-3 py-2 text-gray-700">{h.tanggal}</td>
+                  <td className="px-3 py-2 text-gray-700">
+                    {formatPeriodeLiburTeks(h.tanggalMulai, h.tanggalSelesai)}
+                  </td>
                   <td className="px-3 py-2 font-medium text-gray-900">{h.nama}</td>
                   <td className="px-3 py-2 text-gray-600">{h.jenis}</td>
                   <td className="px-3 py-2">
                     <button
-                      onClick={() => void hapusLibur(h.id)}
+                      onClick={() => void hapusLibur(h)}
                       disabled={loading}
                       className="inline-flex items-center gap-1 text-xs font-medium text-red-600 hover:underline disabled:opacity-60"
                     >

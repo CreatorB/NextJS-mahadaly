@@ -2,6 +2,7 @@ import 'dotenv/config'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  LABEL_LIBUR_SESI,
   daftarTanggalPeriode,
   formatPeriodeLibur,
   formatPeriodeLiburTeks,
@@ -171,4 +172,8 @@ test('nama hari libur terbaca dari konteks', () => {
     tanggalLibur,
   )
   assert.equal(nama, 'Hari Libur')
+})
+
+test('label badge sesi pada hari libur', () => {
+  assert.equal(LABEL_LIBUR_SESI, 'Kelas tidak dilaksanakan')
 })

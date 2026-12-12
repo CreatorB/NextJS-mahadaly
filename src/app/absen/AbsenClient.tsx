@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { MapPin, Wifi, Video, CheckCircle2, Clock, LogIn, LogOut, CalendarOff, Loader2, TriangleAlert } from 'lucide-react'
 import { LABEL_METODE } from '@/lib/metode-absensi'
+import { LABEL_LIBUR_SESI } from '@/lib/libur'
 import { tanggalStringWib } from '@/lib/wib'
 
 export interface BarisAbsensi {
@@ -279,7 +280,7 @@ export function AbsenClient({
             {libur && (
               <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-rose-100 px-3 py-1.5 text-sm font-medium text-rose-800">
                 <CalendarOff className="h-4 w-4" />
-                Libur
+                {LABEL_LIBUR_SESI}
               </span>
             )}
             <p className="mt-1 text-lg font-semibold text-gray-900">
@@ -351,7 +352,7 @@ export function AbsenClient({
           {libur && (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-100 px-3 py-1.5 text-sm font-medium text-rose-800">
               <CalendarOff className="h-4 w-4" />
-              Libur
+              {LABEL_LIBUR_SESI}
             </span>
           )}
         </div>

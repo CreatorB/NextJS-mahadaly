@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { CalendarClock, CalendarDays, CalendarOff, CalendarRange, Clock, FileDown, Plus, Save, Trash2, Users, Video } from 'lucide-react'
 import { NAMA_HARI } from '@/lib/hari'
+import { LABEL_LIBUR_SESI } from '@/lib/libur'
 import { tanggalStringWib } from '@/lib/wib'
 import { ExportLink } from '@/components/admin/ExportButtons'
 import { PolaJadwalPanel } from '@/app/admin/jadwal/PolaJadwalPanel'
@@ -438,7 +439,7 @@ export function JadwalClient({
       {setLibur.has(tanggal) && (
         <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-xs font-medium text-rose-800">
           <CalendarOff className="h-3 w-3" />
-          Libur
+          {LABEL_LIBUR_SESI}
         </span>
       )}
     </span>

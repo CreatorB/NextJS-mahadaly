@@ -23,6 +23,8 @@ export const NAMA_BULAN_LIBUR = [
 export const MAKS_RENTANG_LIBUR_HARI = 90
 export const MAKS_PANJANG_NAMA_LIBUR = 120
 
+export const LABEL_LIBUR_SESI = 'Kelas tidak dilaksanakan'
+
 /** Parse tanggal 'YYYY-MM-DD' secara ketat (tolak 31 Feb dan sejenis). */
 export function parseTanggalLibur(nilai: string | null | undefined): Date | null {
   if (!nilai) return null

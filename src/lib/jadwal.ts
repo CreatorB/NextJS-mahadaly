@@ -12,6 +12,7 @@
 import prisma from '@/lib/prisma'
 import type { PengaturanAbsensi } from '@/lib/absensi'
 import { indexHari, jamKeMenit } from '@/lib/absensi'
+import { daftarTanggalPeriode } from '@/lib/libur'
 import {
   TIPE_SLOT_REGULER,
   hitungMingguBulan,
@@ -97,15 +98,10 @@ export async function muatKonteksJadwal(
     prisma.shift.findMany({ where: { isActive: true }, orderBy: { nama: 'asc' } }),
     prisma.jadwalShift.findMany(),
     prisma.hariLibur.findMany({
-      where:
-        opsi?.dari || opsi?.sampai
-          ? {
-              tanggal: {
-                ...(opsi.dari ? { gte: opsi.dari } : {}),
-                ...(opsi.sampai ? { lte: opsi.sampai } : {}),
-              },
-            }
-          : undefined,
+      where: {
+        ...(opsi?.sampai ? { tanggalMulai: { lte: opsi.sampai } } : {}),
+        ...(opsi?.dari ? { tanggalSelesai: { gte: opsi.dari } } : {}),
+      },
     }),
     prisma.kelompok.findMany({ where: { isActive: true }, orderBy: { id: 'asc' } }),
     prisma.slotWaktu.findMany({
@@ -137,7 +133,11 @@ export async function muatKonteksJadwal(
   }
 
   const hariLibur = new Map<number, string>()
-  for (const l of liburs) hariLibur.set(l.tanggal.getTime(), l.nama)
+  for (const l of liburs) {
+    for (const t of daftarTanggalPeriode(l.tanggalMulai, l.tanggalSelesai)) {
+      hariLibur.set(t.getTime(), l.nama)
+    }
+  }
 
   const shiftDefault = pengaturan.defaultShiftId
     ? (shiftById.get(pengaturan.defaultShiftId) ?? null)
@@ -187,8 +187,24 @@ export async function muatKonteksJadwal(
  * Pekan dihitung sama seperti rekap per jam: minggu berjalan mulai Senin, dan
  * minggu ke-5 dipetakan ke Pekan 1. Baris jadwal hanya berlaku bila rentang
  * efektifnya beririsan dengan minggu tersebut.
+ *
+ * Hari libur dikosongkan supaya sesi libur tidak tampil sebagai jadwal normal.
  */
 export function slotUntukTanggal(
+  konteks: KonteksJadwal,
+  pegawai: PegawaiJadwal,
+  tanggal: Date,
+): SlotInfo[] {
+  if (konteks.hariLibur.has(tanggal.getTime())) return []
+  return hitungSlotTanggal(konteks, pegawai, tanggal)
+}
+
+/**
+ * Slot kerja untuk perhitungan jam kerja efektif. Berbeda dengan
+ * `slotUntukTanggal`, slot pada hari libur tetap dipakai supaya aturan hitung
+ * telat dan hadir tidak berubah.
+ */
+function hitungSlotTanggal(
   konteks: KonteksJadwal,
   pegawai: PegawaiJadwal,
   tanggal: Date,
@@ -233,7 +249,7 @@ export function jamKerjaUntuk(
   const hari = indexHari(tanggal)
   const shiftId = konteks.jadwalByPegawai.get(pegawai.id)?.get(hari)
   const shift = shiftId ? konteks.shiftById.get(shiftId) : undefined
-  const slot = shift ? [] : slotUntukTanggal(konteks, pegawai, tanggal)
+  const slot = shift ? [] : hitungSlotTanggal(konteks, pegawai, tanggal)
 
   const slotTerakhir = slot.reduce<SlotInfo | null>(
     (terakhir, s) =>

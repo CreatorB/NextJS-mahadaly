@@ -1,8 +1,9 @@
 'use client'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { CalendarClock, CalendarDays, CalendarRange, Clock, FileDown, Plus, Save, Trash2, Users, Video } from 'lucide-react'
+import { CalendarClock, CalendarDays, CalendarOff, CalendarRange, Clock, FileDown, Plus, Save, Trash2, Users, Video } from 'lucide-react'
 import { NAMA_HARI } from '@/lib/hari'
+import { LABEL_LIBUR_SESI } from '@/lib/libur'
 import { tanggalStringWib } from '@/lib/wib'
 import { ExportLink } from '@/components/admin/ExportButtons'
 import { PolaJadwalPanel } from '@/app/admin/jadwal/PolaJadwalPanel'
@@ -67,6 +68,7 @@ interface Props {
   slotAwal: SlotItem[]
   kelompokAwal: KelompokItem[]
   jadwalAwal: JadwalItem[]
+  liburTanggal: string[]
 }
 
 const KARTU = 'min-w-0 rounded-xl border border-gray-200 bg-white p-4'
@@ -77,7 +79,14 @@ const TOMBOL =
 const TOMBOL_ABU =
   'inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50'
 
-export function JadwalClient({ pegawai, sesiAwal, slotAwal, kelompokAwal, jadwalAwal }: Props) {
+export function JadwalClient({
+  pegawai,
+  sesiAwal,
+  slotAwal,
+  kelompokAwal,
+  jadwalAwal,
+  liburTanggal,
+}: Props) {
   const [tab, setTab] = useState<'slot' | 'pekan' | 'materi' | 'zoom' | 'kelas' | 'kelompok'>('slot')
   const [slot, setSlot] = useState<SlotItem[]>(slotAwal)
   const [kelompok, setKelompok] = useState<KelompokItem[]>(kelompokAwal)
@@ -86,6 +95,7 @@ export function JadwalClient({ pegawai, sesiAwal, slotAwal, kelompokAwal, jadwal
   const [daftarPegawai, setDaftarPegawai] = useState<PegawaiItem[]>(pegawai)
   const [loading, setLoading] = useState(false)
   const [bulan, setBulan] = useState(tanggalStringWib().slice(0, 7))
+  const setLibur = useMemo(() => new Set(liburTanggal), [liburTanggal])
 
   const [formSlot, setFormSlot] = useState({
     id: 0,
@@ -423,6 +433,18 @@ export function JadwalClient({ pegawai, sesiAwal, slotAwal, kelompokAwal, jadwal
     toast.success('Template jadwal diunduh')
   }
 
+  const selTanggalSesi = (tanggal: string) => (
+    <span className="inline-flex flex-wrap items-center gap-2">
+      {tanggal}
+      {setLibur.has(tanggal) && (
+        <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-xs font-medium text-rose-800">
+          <CalendarOff className="h-3 w-3" />
+          {LABEL_LIBUR_SESI}
+        </span>
+      )}
+    </span>
+  )
+
   const panelSesi = (judul: string, daftar: SesiItem[]) => (
     <div className={KARTU}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -452,7 +474,7 @@ export function JadwalClient({ pegawai, sesiAwal, slotAwal, kelompokAwal, jadwal
             )}
             {daftar.map((s) => (
               <tr key={s.id}>
-                <td className="px-3 py-2">{s.tanggal}</td>
+                <td className="px-3 py-2">{selTanggalSesi(s.tanggal)}</td>
                 <td className="px-3 py-2">
                   {s.jamMulai}-{s.jamSelesai}
                 </td>
@@ -875,7 +897,7 @@ export function JadwalClient({ pegawai, sesiAwal, slotAwal, kelompokAwal, jadwal
                   )}
                   {sesi.map((s) => (
                     <tr key={s.id}>
-                      <td className="px-3 py-2">{s.tanggal}</td>
+                      <td className="px-3 py-2">{selTanggalSesi(s.tanggal)}</td>
                       <td className="px-3 py-2">
                         {s.jamMulai}-{s.jamSelesai}
                       </td>
@@ -1053,7 +1075,7 @@ export function JadwalClient({ pegawai, sesiAwal, slotAwal, kelompokAwal, jadwal
                   )}
                   {sesi.map((s) => (
                     <tr key={s.id}>
-                      <td className="px-3 py-2">{s.tanggal}</td>
+                      <td className="px-3 py-2">{selTanggalSesi(s.tanggal)}</td>
                       <td className="px-3 py-2">
                         {s.jamMulai}-{s.jamSelesai}
                       </td>

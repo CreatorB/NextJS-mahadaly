@@ -1,8 +1,10 @@
-import { CalendarDays, Clock, MapPin, Video } from 'lucide-react'
+import { CalendarDays, CalendarOff, Clock, MapPin, Video } from 'lucide-react'
 import prisma from '@/lib/prisma'
 import { hitungMingguBulan } from '@/lib/jadwal-slot'
 import { getKontenMap } from '@/lib/konten'
 import { NAMA_HARI } from '@/lib/hari'
+import { LABEL_LIBUR_SESI } from '@/lib/libur'
+import { petaLiburPerTanggal, susunHariJadwal } from '@/lib/program-jadwal'
 import { tanggalHariIniWib, tanggalStringWib } from '@/lib/wib'
 
 const NAMA_BULAN = [
@@ -49,13 +51,28 @@ const tanggalPanjang = (d: Date) =>
  * pola pekan lain ada di tabel ringkas.
  */
 export async function ProgramJadwalSection({ slug }: { slug: 'hki' }) {
-  const [konten, semua] = await Promise.all([
+  const bulan = tanggalStringWib().slice(0, 7)
+  const hariIni = tanggalHariIniWib()
+  const mingguIni = hitungMingguBulan(bulan).find((m) =>
+    m.hari.some((h) => h.getTime() === hariIni.getTime()),
+  )
+
+  const [konten, semua, hariLibur] = await Promise.all([
     getKontenMap(),
     prisma.jadwalMateriPekan.findMany({
       where: { tampil: true },
       include: { pengajar: { select: { id: true, nama: true } } },
       orderBy: [{ pekan: 'asc' }, { hari: 'asc' }, { jamMulai: 'asc' }, { id: 'asc' }],
     }),
+    mingguIni
+      ? prisma.hariLibur.findMany({
+          where: {
+            tanggalMulai: { lte: mingguIni.selesai },
+            tanggalSelesai: { gte: mingguIni.mulai },
+          },
+          select: { tanggalMulai: true, tanggalSelesai: true, nama: true },
+        })
+      : Promise.resolve([]),
   ])
 
   const judul = konten[`program.${slug}.jadwal.judul`]
@@ -66,11 +83,8 @@ export async function ProgramJadwalSection({ slug }: { slug: 'hki' }) {
   )
   if (!judul || !baris.length) return null
 
-  const bulan = tanggalStringWib().slice(0, 7)
-  const hariIni = tanggalHariIniWib()
-  const mingguIni = hitungMingguBulan(bulan).find((m) =>
-    m.hari.some((h) => h.getTime() === hariIni.getTime()),
-  )
+  const liburPerTanggal = petaLiburPerTanggal(hariLibur)
+
   const pekanBerjalan = mingguIni?.pekan ?? 1
   const rentangMingguIni = mingguIni
     ? `${tanggalPanjang(mingguIni.mulai)} - ${tanggalPanjang(mingguIni.selesai)}`
@@ -78,10 +92,15 @@ export async function ProgramJadwalSection({ slug }: { slug: 'hki' }) {
 
   const barisPekanBerjalan = baris.filter((b) => b.pekan === pekanBerjalan)
 
-  const perHari = URUTAN_HARI.map((hari) => ({
-    hari,
-    sesi: barisPekanBerjalan.filter((b) => b.hari === hari),
-  })).filter((g) => g.sesi.length > 0)
+  const perHari = susunHariJadwal({
+    urutanHari: URUTAN_HARI,
+    baris: barisPekanBerjalan,
+    liburPerTanggal,
+    tanggalUntukHari: (hari) =>
+      mingguIni
+        ? new Date(mingguIni.mulai.getTime() + ((hari + 6) % 7) * 86400000)
+        : null,
+  })
 
   return (
     <section id="jadwal-program" className="py-16 px-4 bg-brand-surface">
@@ -104,43 +123,58 @@ export async function ProgramJadwalSection({ slug }: { slug: 'hki' }) {
 
         {perHari.length > 0 && (
           <div className="space-y-4">
-            {perHari.map(({ hari, sesi }) => (
+            {perHari.map(({ hari, libur, sesi }) => (
               <div key={hari} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <h3 className="font-bold text-brand-primary mb-3">{NAMA_HARI[hari]}</h3>
-                <ul className="space-y-2">
-                  {sesi.map((s) => (
-                    <li key={s.id} className="rounded-xl bg-brand-surface/70 px-4 py-3">
-                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
-                        <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-gray-800 sm:w-36 sm:shrink-0">
-                          <Clock className="h-4 w-4 text-brand-primary" />
-                          {`${s.jamMulai} - ${s.jamSelesai}`}
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-sm font-medium text-gray-800">{s.materi}</span>
-                          {s.pengajar && (
-                            <span className="block text-xs text-slate-600">{s.pengajar.nama}</span>
-                          )}
-                        </span>
-                        <span className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full border border-brand-primary/20 bg-white px-3 py-1 text-xs font-semibold text-brand-secondary sm:ml-auto sm:self-center">
-                          {s.daring ? (
-                            <>
-                              <Video className="h-3.5 w-3.5" />
-                              Online
-                            </>
-                          ) : (
-                            <>
-                              <MapPin className="h-3.5 w-3.5" />
-                              Tatap muka
-                            </>
-                          )}
-                        </span>
-                      </div>
-                      {s.catatan && (
-                        <p className="mt-1 text-xs text-slate-500 sm:pl-40">{s.catatan}</p>
-                      )}
-                    </li>
-                  ))}
-                </ul>
+                <div className="mb-3 flex flex-wrap items-center gap-2">
+                  <h3 className="font-bold text-brand-primary">{NAMA_HARI[hari]}</h3>
+                  {libur && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-800">
+                      <CalendarOff className="h-3.5 w-3.5" />
+                      {LABEL_LIBUR_SESI}
+                    </span>
+                  )}
+                </div>
+                {libur && (
+                  <p className="mb-2 text-xs text-slate-600">
+                    Hari libur: {libur}.
+                  </p>
+                )}
+                {sesi.length > 0 && (
+                  <ul className="space-y-2">
+                    {sesi.map((s) => (
+                      <li key={s.id} className="rounded-xl bg-brand-surface/70 px-4 py-3">
+                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+                          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-gray-800 sm:w-36 sm:shrink-0">
+                            <Clock className="h-4 w-4 text-brand-primary" />
+                            {`${s.jamMulai} - ${s.jamSelesai}`}
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-sm font-medium text-gray-800">{s.materi}</span>
+                            {s.pengajar && (
+                              <span className="block text-xs text-slate-600">{s.pengajar.nama}</span>
+                            )}
+                          </span>
+                          <span className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full border border-brand-primary/20 bg-white px-3 py-1 text-xs font-semibold text-brand-secondary sm:ml-auto sm:self-center">
+                            {s.daring ? (
+                              <>
+                                <Video className="h-3.5 w-3.5" />
+                                Online
+                              </>
+                            ) : (
+                              <>
+                                <MapPin className="h-3.5 w-3.5" />
+                                Tatap muka
+                              </>
+                            )}
+                          </span>
+                        </div>
+                        {s.catatan && (
+                          <p className="mt-1 text-xs text-slate-500 sm:pl-40">{s.catatan}</p>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
             ))}
           </div>

@@ -1,11 +1,12 @@
 import prisma from '@/lib/prisma'
+import { daftarTanggalPeriode } from '@/lib/libur'
 import { JadwalClient } from './JadwalClient'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Jadwal & Slot Waktu — Admin' }
 
 export default async function AdminJadwalPage() {
-  const [pegawai, sesi, slot, kelompok, jadwal] = await Promise.all([
+  const [pegawai, sesi, slot, kelompok, jadwal, hariLibur] = await Promise.all([
     prisma.pegawai.findMany({
       where: { isActive: true },
       orderBy: { nama: 'asc' },
@@ -27,7 +28,17 @@ export default async function AdminJadwalPage() {
     prisma.jadwalPegawai.findMany({
       orderBy: [{ pegawaiId: 'asc' }, { pekan: 'asc' }, { tanggalEfektif: 'desc' }],
     }),
+    prisma.hariLibur.findMany({ select: { tanggalMulai: true, tanggalSelesai: true } }),
   ])
+
+  const tanggalSesi = new Set(sesi.map((s) => s.tanggal.toISOString().slice(0, 10)))
+  const liburTanggal = new Set<string>()
+  for (const h of hariLibur) {
+    for (const t of daftarTanggalPeriode(h.tanggalMulai, h.tanggalSelesai)) {
+      const kunci = t.toISOString().slice(0, 10)
+      if (tanggalSesi.has(kunci)) liburTanggal.add(kunci)
+    }
+  }
 
   return (
     <JadwalClient
@@ -80,6 +91,7 @@ export default async function AdminJadwalPage() {
         tanggalBerakhir: j.tanggalBerakhir ? j.tanggalBerakhir.toISOString().slice(0, 10) : null,
         isActive: j.isActive,
       }))}
+      liburTanggal={[...liburTanggal]}
     />
   )
 }

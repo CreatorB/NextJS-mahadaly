@@ -10,6 +10,11 @@ import {
   rosterSesi,
   sumberDariRef,
 } from '@/lib/absensi-siswa'
+import {
+  TIPE_ABSENSI_SISWA,
+  kirimNotifikasiAdmin,
+  kirimNotifikasiSiswa,
+} from '@/lib/notifikasi-siswa'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -139,6 +144,28 @@ export async function POST(req: NextRequest, { params }: Ctx) {
         actorId: session.userId,
         actorNama: session.nama,
       })
+
+      const sesi = await rosterSesi(id)
+      if (sesi) {
+        for (const baris of hasil.baris) {
+          await kirimNotifikasiSiswa({
+            sumber: baris.sumber,
+            siswaId: baris.siswaId,
+            type: TIPE_ABSENSI_SISWA,
+            title: 'Absensi sesi dicatat',
+            message: `Absensi sesi "${sesi.materi}" pada ${sesi.tanggal} sudah dicatat. Status Anda: ${baris.status}.`,
+          })
+        }
+
+        const total = sesi.siswa.length
+        const hitung = (status: string) =>
+          sesi.siswa.filter((s) => s.status === status).length
+        await kirimNotifikasiAdmin({
+          type: TIPE_ABSENSI_SISWA,
+          title: 'Absensi sesi dicatat',
+          message: `Sesi "${sesi.materi}"${sesi.kelasNama ? ` (${sesi.kelasNama})` : ''} pada ${sesi.tanggal}: ${hitung('hadir')} hadir, ${hitung('izin')} izin, ${hitung('sakit')} sakit, ${hitung('alpa')} alpa, ${hitung('belum')} belum dari ${total} siswa.`,
+        })
+      }
     }
 
     return Response.json(

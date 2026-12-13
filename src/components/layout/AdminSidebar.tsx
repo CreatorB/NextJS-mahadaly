@@ -6,7 +6,7 @@ import {
   LayoutDashboard, Users, Settings, LogOut, Shield, BookOpen, Menu, X, MapPin, Link2,
   Newspaper, BookOpenText, ListChecks, SlidersHorizontal, CalendarDays, KeyRound, UserRound,
   ClipboardCheck, Briefcase, FileText, Type, HardDrive, ChevronDown, Search, UsersRound,
-  FolderTree, Tags, Camera, Download,
+  FolderTree, Tags, Camera, Download, Bell,
   type LucideIcon,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -44,6 +44,26 @@ export function AdminSidebar({ nama, roleId }: Props) {
   const [cari, setCari] = useState('')
   /** Status buka/tutup per grup; `undefined` = pakai default (grup aktif terbuka). */
   const [terbuka, setTerbuka] = useState<Record<string, boolean>>({})
+  const [notifBelum, setNotifBelum] = useState(0)
+
+  useEffect(() => {
+    let batal = false
+    const muat = async () => {
+      try {
+        const res = await fetch('/api/admin/notifikasi')
+        const data = await res.json()
+        if (!batal && data.success) setNotifBelum(Number(data.data?.belum ?? 0))
+      } catch {
+        // Lonceng tidak boleh mengganggu halaman lain bila API gagal.
+      }
+    }
+    void muat()
+    const timer = setInterval(muat, 60000)
+    return () => {
+      batal = true
+      clearInterval(timer)
+    }
+  }, [pathname])
 
   const cariRef = useRef<HTMLInputElement>(null)
   const navRef = useRef<HTMLElement>(null)
@@ -237,9 +257,23 @@ export function AdminSidebar({ nama, roleId }: Props) {
             <p className="text-blue-200 text-sm mt-1">Panel {roleId === 1 ? 'Super Admin' : 'Admin'}</p>
             <p className="text-white text-xs mt-1 font-medium truncate">{nama}</p>
           </div>
-          <button onClick={closeSidebar} className="lg:hidden p-1 hover:bg-white/10 rounded" aria-label="Tutup menu">
-            <X className="h-5 w-5" />
-          </button>
+          <div className="flex items-center gap-1">
+            <Link
+              href="/admin/notifikasi"
+              className="relative rounded-lg p-2 hover:bg-white/10 transition-colors"
+              aria-label={`Notifikasi${notifBelum > 0 ? `, ${notifBelum} belum dibaca` : ''}`}
+            >
+              <Bell className="h-5 w-5" />
+              {notifBelum > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 min-w-4 rounded-full bg-red-500 px-1 text-[10px] font-bold leading-4 text-white">
+                  {notifBelum > 99 ? '99+' : notifBelum}
+                </span>
+              )}
+            </Link>
+            <button onClick={closeSidebar} className="lg:hidden p-1 hover:bg-white/10 rounded" aria-label="Tutup menu">
+              <X className="h-5 w-5" />
+            </button>
+          </div>
         </div>
 
         {/* Pencarian menu */}

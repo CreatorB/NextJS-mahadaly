@@ -753,6 +753,7 @@ export interface CatatAbsensiItem {
 export interface HasilCatatAbsensi {
   tersimpan: number
   gagal: Array<{ sumber: SumberSiswa; siswaId: number; alasan: string }>
+  baris: Array<{ sumber: SumberSiswa; siswaId: number; nama: string; status: StatusSiswa }>
 }
 
 export async function catatAbsensiSesi(params: {
@@ -772,7 +773,7 @@ export async function catatAbsensiSesi(params: {
   const rosterKunci = new Set(roster.map((r) => `${r.sumber}:${r.siswaId}`))
 
   const gagal: HasilCatatAbsensi['gagal'] = []
-  const tersimpan: Array<CatatAbsensiItem & { rosterId: number }> = []
+  const tersimpan: Array<CatatAbsensiItem & { rosterId: number; nama: string }> = []
 
   for (const item of params.items) {
     const baris = roster.find((r) => r.sumber === item.sumber && r.siswaId === item.siswaId)
@@ -786,7 +787,7 @@ export async function catatAbsensiSesi(params: {
       })
       continue
     }
-    tersimpan.push({ ...item, rosterId: baris.rosterId })
+    tersimpan.push({ ...item, rosterId: baris.rosterId, nama: baris.nama })
   }
 
   for (const item of tersimpan) {
@@ -815,11 +816,21 @@ export async function catatAbsensiSesi(params: {
     }
   }
 
-  return { tersimpan: tersimpan.length, gagal }
+  return {
+    tersimpan: tersimpan.length,
+    gagal,
+    baris: tersimpan.map((t) => ({
+      sumber: t.sumber,
+      siswaId: t.siswaId,
+      nama: t.nama,
+      status: t.status,
+    })),
+  }
 }
 
 export async function rekapAbsensiSiswa(params: {
   kelasId?: number | null
+  kelasIds?: number[] | null
   bulan?: string | null
   dari?: string | null
   sampai?: string | null
@@ -841,10 +852,16 @@ export async function rekapAbsensiSiswa(params: {
 
   const liburs = await muatTanggalLibur(dari, sampai)
 
+  const filterKelas = params.kelasIds?.length
+    ? { kelasId: { in: params.kelasIds } }
+    : params.kelasId
+      ? { kelasId: params.kelasId }
+      : {}
+
   const sesiDb = await prisma.sesiKelas.findMany({
     where: {
       tanggal: { gte: dari, lte: sampai },
-      ...(params.kelasId ? { kelasId: params.kelasId } : {}),
+      ...filterKelas,
       status: { not: 'batal' },
     },
     include: {

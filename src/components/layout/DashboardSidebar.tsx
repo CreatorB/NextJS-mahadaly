@@ -3,17 +3,19 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { clsx } from 'clsx'
-import { LayoutDashboard, FileText, LogOut, User, Menu, X, BookOpenText, UserPen, CalendarDays } from 'lucide-react'
+import { LayoutDashboard, FileText, LogOut, User, Menu, X, BookOpenText, UserPen, CalendarDays, ClipboardCheck } from 'lucide-react'
 
 export type DashboardProgram = 'hki' | 'kias' | 'both' | 'peserta'
 
 const HKI_ITEMS = [
   { href: '/dashboard', label: 'Status Pendaftaran', icon: LayoutDashboard },
   { href: '/dashboard/dokumen', label: 'Dokumen', icon: FileText },
+  { href: '/dashboard/absensi', label: 'Absensi Saya', icon: ClipboardCheck },
 ]
 const KIAS_ITEMS = [
   { href: '/dashboard/kias', label: 'Pendaftaran KIAS', icon: BookOpenText },
   { href: '/dashboard/kias/biodata', label: 'Biodata KIAS', icon: UserPen },
+  { href: '/dashboard/absensi', label: 'Absensi Saya', icon: ClipboardCheck },
 ]
 
 const EVENT_ITEMS = [{ href: '/dashboard/events', label: 'Event Saya', icon: CalendarDays }]

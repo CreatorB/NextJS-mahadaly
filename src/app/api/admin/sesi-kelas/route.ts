@@ -17,6 +17,7 @@ interface Body {
   pengajarId?: number | null
   prodi?: string | null
   kelas?: string | null
+  kelasId?: number | null
   status?: string
   catatan?: string | null
 }
@@ -48,7 +49,11 @@ export async function GET(req: NextRequest) {
           ? { tanggal: { ...(dari ? { gte: dari } : {}), ...(sampai ? { lte: sampai } : {}) } }
           : {}),
       },
-      include: { pengajar: { select: { id: true, nama: true } }, slot: true },
+      include: {
+        pengajar: { select: { id: true, nama: true } },
+        slot: true,
+        kelasMaster: { select: { id: true, nama: true } },
+      },
       orderBy: [{ tanggal: 'asc' }, { jamMulai: 'asc' }],
     })
 
@@ -65,6 +70,8 @@ export async function GET(req: NextRequest) {
           pengajarNama: s.pengajar?.nama ?? null,
           prodi: s.prodi,
           kelas: s.kelas,
+          kelasId: s.kelasId,
+          kelasNama: s.kelasMaster?.nama ?? null,
           status: s.status,
           catatan: s.catatan,
         })),
@@ -105,6 +112,12 @@ export async function POST(req: NextRequest) {
       if (!pengajar) return Response.json(fail('Pengajar tidak ditemukan.'), { status: 404 })
     }
 
+    const kelasId = body.kelasId ? Number(body.kelasId) : null
+    if (kelasId) {
+      const kelas = await prisma.kelas.findUnique({ where: { id: kelasId }, select: { id: true } })
+      if (!kelas) return Response.json(fail('Kelas master tidak ditemukan.'), { status: 404 })
+    }
+
     const sesi = await prisma.sesiKelas.create({
       data: {
         tanggal,
@@ -115,6 +128,7 @@ export async function POST(req: NextRequest) {
         pengajarId,
         prodi: bersihkan(body.prodi) || null,
         kelas: bersihkan(body.kelas) || null,
+        kelasId,
         status: bersihkan(body.status) || 'terjadwal',
         catatan: bersihkan(body.catatan) || null,
       },
@@ -172,6 +186,12 @@ export async function PATCH(req: NextRequest) {
           : lama.pengajarId,
       prodi: body.prodi !== undefined ? bersihkan(body.prodi) || null : lama.prodi,
       kelas: body.kelas !== undefined ? bersihkan(body.kelas) || null : lama.kelas,
+      kelasId:
+        body.kelasId !== undefined
+          ? body.kelasId
+            ? Number(body.kelasId)
+            : null
+          : lama.kelasId,
       status: body.status !== undefined ? bersihkan(body.status) || lama.status : lama.status,
       catatan: body.catatan !== undefined ? bersihkan(body.catatan) || null : lama.catatan,
     }

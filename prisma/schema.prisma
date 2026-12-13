@@ -42,6 +42,7 @@ model User {
   passwordChangedAt DateTime? @map("password_changed_at")
   resetTokens       PasswordResetToken[] @relation("UserResetTokens")
   resetTokensCreated PasswordResetToken[] @relation("ResetCreatedBy")
+  absensiDicatat AbsensiSiswa[]
   createdAt    DateTime           @default(now()) @map("created_at")
   updatedAt    DateTime           @updatedAt @map("updated_at")
 
@@ -106,6 +107,7 @@ model Pegawai {
   badalSebagaiAsli TransaksiBadal[] @relation("badalAsli")
   badalSebagaiPengganti TransaksiBadal[] @relation("badalPengganti")
   riwayatAbsensi   RiwayatAbsensi[]
+  kelasWali        Kelas[]
   createdAt        DateTime  @default(now()) @map("created_at")
   updatedAt        DateTime  @updatedAt @map("updated_at")
 
@@ -284,13 +286,90 @@ model SesiKelas {
   kelas      String?
   status     String     @default("terjadwal")
   catatan    String?    @db.Text
+  kelasId    Int?       @map("kelas_id")
+  kelasMaster Kelas?    @relation(fields: [kelasId], references: [id], onDelete: SetNull)
   badal      TransaksiBadal[]
+  absensiSiswa AbsensiSiswa[]
   createdAt  DateTime   @default(now()) @map("created_at")
   updatedAt  DateTime   @updatedAt @map("updated_at")
 
   @@index([tanggal])
   @@index([pengajarId])
+  @@index([kelasId])
   @@map("sesi_kelas")
+}
+
+model Kelas {
+  id            Int           @id @default(autoincrement())
+  kode          String        @unique
+  nama          String
+  prodi         String?
+  programId     Int?          @map("program_id")
+  program       Program?      @relation(fields: [programId], references: [id], onDelete: SetNull)
+  kiasProgramId Int?          @map("kias_program_id")
+  kiasProgram   KiasProgram?  @relation(fields: [kiasProgramId], references: [id], onDelete: SetNull)
+  tahunPsb      String?       @map("tahun_psb")
+  waliId        Int?          @map("wali_id")
+  wali          Pegawai?      @relation(fields: [waliId], references: [id], onDelete: SetNull)
+  isActive      Boolean       @default(true) @map("is_active")
+  roster        KelasSantri[]
+  sesi          SesiKelas[]
+  absensi       AbsensiSiswa[]
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+
+  @@index([programId])
+  @@index([kiasProgramId])
+  @@index([waliId])
+  @@index([tahunPsb])
+  @@map("kelas")
+}
+
+model KelasSantri {
+  id           Int        @id @default(autoincrement())
+  kelasId      Int        @map("kelas_id")
+  kelas        Kelas      @relation(fields: [kelasId], references: [id], onDelete: Cascade)
+  siswaId      Int?       @map("santri_id")
+  siswa        Santri?    @relation(fields: [siswaId], references: [id], onDelete: Cascade)
+  kiasSantriId Int?       @map("kias_santri_id")
+  kiasSantri   KiasSantri? @relation(fields: [kiasSantriId], references: [id], onDelete: Cascade)
+  status       String     @default("aktif")
+  createdAt    DateTime   @default(now()) @map("created_at")
+
+  @@unique([kelasId, siswaId])
+  @@unique([kelasId, kiasSantriId])
+  @@index([siswaId])
+  @@index([kiasSantriId])
+  @@map("kelas_santri")
+}
+
+model AbsensiSiswa {
+  id            Int         @id @default(autoincrement())
+  sesiId        Int         @map("sesi_id")
+  sesi          SesiKelas   @relation(fields: [sesiId], references: [id], onDelete: Cascade)
+  siswaId       Int?        @map("santri_id")
+  siswa         Santri?     @relation(fields: [siswaId], references: [id], onDelete: Cascade)
+  kiasSantriId  Int?        @map("kias_santri_id")
+  kiasSantri    KiasSantri? @relation(fields: [kiasSantriId], references: [id], onDelete: Cascade)
+  kelasId       Int?        @map("kelas_id")
+  kelas         Kelas?      @relation(fields: [kelasId], references: [id], onDelete: SetNull)
+  tanggal       DateTime    @db.Date
+  status        String      @default("belum")
+  jamMasuk      DateTime?   @map("jam_masuk")
+  metode        String      @default("manual")
+  dicatatOlehId Int?        @map("dicatat_oleh_id")
+  dicatatOleh   User?       @relation(fields: [dicatatOlehId], references: [id], onDelete: SetNull)
+  keterangan    String?     @db.VarChar(255)
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+
+  @@unique([sesiId, siswaId])
+  @@unique([sesiId, kiasSantriId])
+  @@index([tanggal])
+  @@index([siswaId, tanggal])
+  @@index([kiasSantriId, tanggal])
+  @@index([kelasId, tanggal])
+  @@map("absensi_siswa")
 }
 
 /// Pola jadwal per pekan: materi + pengajar untuk tiap hari & jam.
@@ -441,6 +520,7 @@ model Program {
   durasiBelajar  Int?     @map("durasi_belajar")
   persyaratan    String?  @map("persyaratan")
   siswa          Santri[]
+  kelas          Kelas[]
   createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime @updatedAt @map("updated_at")
 
@@ -575,6 +655,8 @@ model Santri {
   registrationLink   RegistrationLink? @relation(fields: [registrationLinkId], references: [id])
   user               User?
   notifications      Notification[]
+  kelasSantri        KelasSantri[]
+  absensiSiswa       AbsensiSiswa[]
   createdAt          DateTime          @default(now()) @map("created_at")
   updatedAt          DateTime          @updatedAt @map("updated_at")
 
@@ -672,6 +754,7 @@ model KiasProgram {
   statusPsb      String           @default("Tutup") @map("status_psb")
   warna          String?
   santri         KiasSantri[]
+  kelas          Kelas[]
   createdAt      DateTime         @default(now()) @map("created_at")
   updatedAt      DateTime         @updatedAt @map("updated_at")
 
@@ -937,6 +1020,8 @@ model KiasSantri {
   kirimNotifikasi   Boolean            @default(false) @map("kirim_notifikasi")
   user              User?
   notifications     KiasNotification[]
+  kelasSantri       KelasSantri[]
+  absensiSiswa      AbsensiSiswa[]
   createdAt         DateTime           @default(now()) @map("created_at")
   updatedAt         DateTime           @updatedAt @map("updated_at")
 

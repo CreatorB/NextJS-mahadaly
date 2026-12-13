@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Jadwal & Slot Waktu — Admin' }
 
 export default async function AdminJadwalPage() {
-  const [pegawai, sesi, slot, kelompok, jadwal, hariLibur] = await Promise.all([
+  const [pegawai, sesi, slot, kelompok, jadwal, hariLibur, kelas] = await Promise.all([
     prisma.pegawai.findMany({
       where: { isActive: true },
       orderBy: { nama: 'asc' },
@@ -18,6 +18,7 @@ export default async function AdminJadwalPage() {
       include: {
         pengajar: { select: { nama: true } },
         slot: { select: { tipe: true } },
+        kelasMaster: { select: { nama: true } },
       },
     }),
     prisma.slotWaktu.findMany({
@@ -29,6 +30,11 @@ export default async function AdminJadwalPage() {
       orderBy: [{ pegawaiId: 'asc' }, { pekan: 'asc' }, { tanggalEfektif: 'desc' }],
     }),
     prisma.hariLibur.findMany({ select: { tanggalMulai: true, tanggalSelesai: true } }),
+    prisma.kelas.findMany({
+      where: { isActive: true },
+      orderBy: [{ kode: 'asc' }],
+      select: { id: true, kode: true, nama: true },
+    }),
   ])
 
   const tanggalSesi = new Set(sesi.map((s) => s.tanggal.toISOString().slice(0, 10)))
@@ -48,6 +54,7 @@ export default async function AdminJadwalPage() {
         jabatan: p.jabatan,
         kelompokId: p.kelompokId,
       }))}
+      kelasOpsi={kelas.map((k) => ({ id: k.id, kode: k.kode, nama: k.nama }))}
       sesiAwal={sesi.map((s) => ({
         id: s.id,
         isZoom: s.slot?.tipe === 'zoom_jumat' || (s.jamMulai === '20:00' && s.jamSelesai === '21:15'),
@@ -59,6 +66,8 @@ export default async function AdminJadwalPage() {
         pengajarNama: s.pengajar?.nama ?? null,
         prodi: s.prodi,
         kelas: s.kelas,
+        kelasId: s.kelasId,
+        kelasNama: s.kelasMaster?.nama ?? null,
         status: s.status,
         catatan: s.catatan,
       }))}

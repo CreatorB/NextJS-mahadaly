@@ -28,6 +28,7 @@ model User {
   kiasSantriId Int?               @unique @map("kias_santri_id")
   kiasSantri   KiasSantri?        @relation(fields: [kiasSantriId], references: [id])
   kiasNotifications KiasNotification[]
+  notifications      Notification[]
   eventRegistrations EventRegistration[]
   createdLinks RegistrationLink[]
   cardUpdates  CrossAppCardSetting[]
@@ -666,8 +667,10 @@ model Santri {
 
 model Notification {
   id        Int      @id @default(autoincrement())
-  siswaId   Int      @map("santri_id")
-  siswa     Santri   @relation(fields: [siswaId], references: [id])
+  siswaId   Int?     @map("santri_id")
+  siswa     Santri?  @relation(fields: [siswaId], references: [id])
+  userId    Int?     @map("user_id")
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
   type      String
   title     String
   message   String   @db.Text
@@ -675,7 +678,18 @@ model Notification {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
+  @@index([userId, isRead])
   @@map("notifications")
+}
+
+/// Aturan rekap kehadiran siswa (bukan absensi kerja pegawai).
+model PengaturanAbsensiSiswa {
+  id             Int      @id @default(1)
+  batasAlpaHari  Int      @default(1) @map("batas_alpa_hari")
+  autoSimpanAlpa Boolean  @default(false) @map("auto_simpan_alpa")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@map("pengaturan_absensi_siswa")
 }
 
 model RegistrationLink {

@@ -1,7 +1,7 @@
 'use client'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { Download, FileSpreadsheet, FileText, RefreshCw } from 'lucide-react'
+import { Download, FileSpreadsheet, FileText, RefreshCw, Save } from 'lucide-react'
 
 export interface KelasOpsi {
   id: number
@@ -64,9 +64,23 @@ export interface RekapAwal {
   ringkasan: Ringkasan
 }
 
+export interface SesiSiapAlpa {
+  sesiId: number
+  tanggal: string
+  jamMulai: string
+  jamSelesai: string
+  materi: string
+  kelasId: number | null
+  kelasNama: string | null
+  total: number
+  belum: number
+}
+
 interface Props {
   kelasAwal: KelasOpsi[]
   rekapAwal: RekapAwal
+  siapAlpaAwal: SesiSiapAlpa[]
+  pengaturanAwal: { batasAlpaHari: number; autoSimpanAlpa: boolean }
 }
 
 const KARTU = 'rounded-xl border border-gray-200 bg-white p-4'
@@ -79,12 +93,93 @@ function bulanDariRentang(dari: string): string {
   return dari.slice(0, 7)
 }
 
-export function RekapAbsensiClient({ kelasAwal, rekapAwal }: Props) {
+export function RekapAbsensiClient({
+  kelasAwal,
+  rekapAwal,
+  siapAlpaAwal,
+  pengaturanAwal,
+}: Props) {
   const [kelas, setKelas] = useState<KelasOpsi[]>(kelasAwal)
   const [kelasId, setKelasId] = useState('')
   const [bulan, setBulan] = useState(bulanDariRentang(rekapAwal.dari))
   const [rekap, setRekap] = useState<RekapAwal>(rekapAwal)
   const [loading, setLoading] = useState(false)
+
+  const [siapAlpa, setSiapAlpa] = useState<SesiSiapAlpa[]>(siapAlpaAwal)
+  const [terpilihAlpa, setTerpilihAlpa] = useState<Record<number, boolean>>({})
+  const [batasAlpaHari, setBatasAlpaHari] = useState(String(pengaturanAwal.batasAlpaHari))
+  const [autoSimpanAlpa, setAutoSimpanAlpa] = useState(pengaturanAwal.autoSimpanAlpa)
+  const [memuatAlpa, setMemuatAlpa] = useState(false)
+
+  const muatSiapAlpa = async (bulanPakai: string, kelasPakai: string) => {
+    setMemuatAlpa(true)
+    try {
+      const params = new URLSearchParams({ bulan: bulanPakai })
+      if (kelasPakai) params.set('kelasId', kelasPakai)
+      const res = await fetch(`/api/admin/absensi-siswa/alpa?${params.toString()}`)
+      const data = await res.json()
+      if (!data.success) {
+        toast.error(data.message ?? 'Gagal memuat sesi siap alpa')
+        return
+      }
+      setSiapAlpa(data.data.sesi)
+      setBatasAlpaHari(String(data.data.pengaturan.batasAlpaHari))
+      setAutoSimpanAlpa(Boolean(data.data.pengaturan.autoSimpanAlpa))
+      setTerpilihAlpa({})
+    } finally {
+      setMemuatAlpa(false)
+    }
+  }
+
+  const simpanPengaturan = async () => {
+    setMemuatAlpa(true)
+    try {
+      const res = await fetch('/api/admin/absensi-siswa/alpa', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          batasAlpaHari: Number(batasAlpaHari),
+          autoSimpanAlpa,
+        }),
+      })
+      const data = await res.json()
+      if (!data.success) {
+        toast.error(data.message ?? 'Gagal menyimpan pengaturan alpa')
+        return
+      }
+      toast.success(data.message ?? 'Pengaturan alpa disimpan')
+      await muatSiapAlpa(bulan, kelasId)
+    } finally {
+      setMemuatAlpa(false)
+    }
+  }
+
+  const simpanAlpa = async () => {
+    const sesiIds = Object.entries(terpilihAlpa)
+      .filter(([, v]) => v)
+      .map(([kunci]) => Number(kunci))
+    if (!sesiIds.length) {
+      toast.error('Pilih minimal satu sesi.')
+      return
+    }
+    setMemuatAlpa(true)
+    try {
+      const res = await fetch('/api/admin/absensi-siswa/alpa', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sesiIds }),
+      })
+      const data = await res.json()
+      if (!data.success) {
+        toast.error(data.message ?? 'Gagal menyimpan alpa')
+        return
+      }
+      toast.success(data.message ?? 'Catatan alpa disimpan')
+      await muatRekap()
+    } finally {
+      setMemuatAlpa(false)
+    }
+  }
 
   const muatRekap = async () => {
     setLoading(true)
@@ -99,6 +194,7 @@ export function RekapAbsensiClient({ kelasAwal, rekapAwal }: Props) {
       }
       setRekap(data.data.rekap)
       setKelas(data.data.kelas)
+      await muatSiapAlpa(bulan, kelasId)
     } finally {
       setLoading(false)
     }
@@ -184,6 +280,84 @@ export function RekapAbsensiClient({ kelasAwal, rekapAwal }: Props) {
             <p className="text-xs text-gray-600">{String(label)}</p>
           </div>
         ))}
+      </div>
+
+      <div className={KARTU}>
+        <h2 className="mb-1 font-semibold text-gray-800">Belum Absen Jadi Alpa</h2>
+        <p className="mb-3 text-xs text-gray-600">
+          Sesi yang lewat batas H+{batasAlpaHari} hari dan masih ada siswa tanpa catatan bisa
+          disimpan jadi alpa. Hari libur tidak pernah dihitung alpa.
+        </p>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <label className="block text-sm text-gray-700">
+            <span className="mb-1 block text-xs font-semibold uppercase">Batas alpa (hari)</span>
+            <input
+              type="number"
+              min={0}
+              max={30}
+              className={INPUT}
+              value={batasAlpaHari}
+              onChange={(e) => setBatasAlpaHari(e.target.value)}
+            />
+          </label>
+          <label className="flex items-end gap-2 pb-2 text-sm text-gray-700">
+            <input
+              type="checkbox"
+              className="h-4 w-4"
+              checked={autoSimpanAlpa}
+              onChange={(e) => setAutoSimpanAlpa(e.target.checked)}
+            />
+            Simpan otomatis tanpa tombol
+          </label>
+        </div>
+
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button
+            type="button"
+            className={TOMBOL_AWAL}
+            onClick={simpanPengaturan}
+            disabled={memuatAlpa}
+          >
+            <Save className="h-4 w-4" />
+            Simpan Pengaturan
+          </button>
+          <button type="button" className={TOMBOL_AWAL} onClick={simpanAlpa} disabled={memuatAlpa}>
+            <Save className="h-4 w-4" />
+            Simpan Terpilih Jadi Alpa
+          </button>
+        </div>
+
+        {siapAlpa.length === 0 ? (
+          <p className="mt-3 text-sm text-gray-600">
+            Tidak ada sesi yang melewati batas alpa pada periode ini.
+          </p>
+        ) : (
+          <ul className="mt-3 divide-y divide-gray-200 rounded-lg border border-gray-200">
+            {siapAlpa.map((s) => (
+              <li key={s.sesiId} className="flex items-start gap-3 p-3">
+                <input
+                  type="checkbox"
+                  className="mt-1 h-4 w-4 shrink-0"
+                  checked={terpilihAlpa[s.sesiId] ?? false}
+                  onChange={(e) =>
+                    setTerpilihAlpa((t) => ({ ...t, [s.sesiId]: e.target.checked }))
+                  }
+                  aria-label={`Pilih sesi ${s.materi}`}
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium text-gray-900">{s.materi}</p>
+                  <p className="truncate text-xs text-gray-600">
+                    {s.tanggal} · {s.jamMulai}-{s.jamSelesai} · {s.kelasNama ?? '-'}
+                  </p>
+                </div>
+                <span className="shrink-0 rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-700">
+                  {s.belum} belum
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       <div className={KARTU}>

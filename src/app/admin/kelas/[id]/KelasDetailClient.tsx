@@ -108,6 +108,12 @@ export function KelasDetailClient({ kelas, rosterAwal, pegawai, program, kiasPro
 
   const jumlahTerpilih = useMemo(() => Object.values(terpilih).filter(Boolean).length, [terpilih])
 
+  const pilihSemuaHasil = () => {
+    const baru: Record<string, boolean> = {}
+    for (const h of hasilCari) baru[`${h.sumber}:${h.id}`] = true
+    return baru
+  }
+
   const muatKelas = async () => {
     const res = await fetch(`/api/admin/kelas/${kelas.id}`)
     const data = await res.json()
@@ -468,6 +474,18 @@ export function KelasDetailClient({ kelas, rosterAwal, pegawai, program, kiasPro
           </div>
           {pesanCari && <p className="text-xs text-gray-600">{pesanCari}</p>}
         </div>
+
+        {hasilCari.length > 0 && (
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <button type="button" className={TOMBOL_AWAL} onClick={() => setTerpilih(pilihSemuaHasil())}>
+              Pilih semua ({hasilCari.length})
+            </button>
+            <button type="button" className={TOMBOL_AWAL} onClick={() => setTerpilih({})}>
+              Batalkan pilihan
+            </button>
+            <span className="text-xs text-gray-600">{jumlahTerpilih} Santri dipilih</span>
+          </div>
+        )}
 
         {hasilCari.length > 0 && (
           <ul className="mt-3 divide-y divide-gray-200 rounded-lg border border-gray-200">

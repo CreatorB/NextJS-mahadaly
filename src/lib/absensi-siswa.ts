@@ -125,8 +125,16 @@ export function parseTanggalSiswa(v: string | undefined | null): Date | null {
   if (!v) return null
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v).trim())
   if (!m) return null
-  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])))
-  return Number.isNaN(d.getTime()) ? null : d
+  const tahun = Number(m[1])
+  const bulan = Number(m[2])
+  const hari = Number(m[3])
+  if (bulan < 1 || bulan > 12 || hari < 1 || hari > 31) return null
+  const d = new Date(Date.UTC(tahun, bulan - 1, hari))
+  if (Number.isNaN(d.getTime())) return null
+  if (d.getUTCFullYear() !== tahun || d.getUTCMonth() !== bulan - 1 || d.getUTCDate() !== hari) {
+    return null
+  }
+  return d
 }
 
 export function rentangBulanSiswa(bulan: string | undefined | null): { dari: Date; sampai: Date } {
@@ -299,6 +307,29 @@ export function normalisasiJenisImpor(v: string): SumberSiswa | null {
   return null
 }
 
+export interface KolomImpor {
+  idxNama: number
+  idxNis: number
+  idxJenis: number
+}
+
+const HEADER_NAMA = ['nama', 'nama Santri', 'nama santri', 'nama peserta']
+const HEADER_NIS = ['nis', 'nisn', 'no induk', 'no. induk', 'no_induk', 'kode registrasi', 'kode Registrasi']
+const HEADER_JENIS = ['jenis', 'sistem', 'program', 'sumber']
+
+export function cariKolomImpor(header: string[]): KolomImpor {
+  const lower = header.map((h) => String(h ?? '').toLowerCase().trim())
+  return {
+    idxNama: lower.findIndex((l) => HEADER_NAMA.includes(l)),
+    idxNis: lower.findIndex(
+      (l) => HEADER_NIS.includes(l) || HEADER_NIS.some((a) => l.includes(a)),
+    ),
+    idxJenis: lower.findIndex(
+      (l) => HEADER_JENIS.includes(l) || HEADER_JENIS.some((a) => l.includes(a)),
+    ),
+  }
+}
+
 export type KeputusanImpor =
   | { ok: true; sumber: SumberSiswa; siswaId: number }
   | { ok: false; alasan: string }
@@ -409,6 +440,46 @@ export function hitungSesiRekap(params: {
 export type HasilHitungSesiRekap = {
   rekap: RekapSesi
   perSiswa: Map<string, RekapSiswa>
+}
+
+export function persenHadirSiswa(total: number, hadir: number): number {
+  return total > 0 ? Math.round((hadir / total) * 100) : 0
+}
+
+export function gabungRekapSiswa(
+  perSiswa: Map<string, RekapSiswa>,
+  perSesi: Map<string, RekapSiswa>,
+): void {
+  for (const [kunci, row] of perSesi) {
+    const lama = perSiswa.get(kunci)
+    if (!lama) {
+      perSiswa.set(kunci, { ...row })
+      continue
+    }
+    lama.total += row.total
+    lama.hadir += row.hadir
+    lama.izin += row.izin
+    lama.sakit += row.sakit
+    lama.alpa += row.alpa
+    lama.belum += row.belum
+  }
+}
+
+export function hitungRingkasanRekap(siswa: RekapSiswa[]): RingkasanRekap {
+  const ringkasan = siswa.reduce<RingkasanRekap>(
+    (acc, r) => ({
+      total: acc.total + r.total,
+      hadir: acc.hadir + r.hadir,
+      izin: acc.izin + r.izin,
+      sakit: acc.sakit + r.sakit,
+      alpa: acc.alpa + r.alpa,
+      belum: acc.belum + r.belum,
+      persenHadir: 0,
+    }),
+    { total: 0, hadir: 0, izin: 0, sakit: 0, alpa: 0, belum: 0, persenHadir: 0 },
+  )
+  ringkasan.persenHadir = persenHadirSiswa(ringkasan.total, ringkasan.hadir)
+  return ringkasan
 }
 
 export async function muatTanggalLibur(dari: Date, sampai: Date): Promise<Map<number, string>> {
@@ -838,19 +909,7 @@ export async function rekapAbsensiSiswa(params: {
       libur,
     })
 
-    for (const [kunci, row] of hasil.perSiswa) {
-      const lama = perSiswa.get(kunci)
-      if (!lama) {
-        perSiswa.set(kunci, { ...row })
-        continue
-      }
-      lama.total += row.total
-      lama.hadir += row.hadir
-      lama.izin += row.izin
-      lama.sakit += row.sakit
-      lama.alpa += row.alpa
-      lama.belum += row.belum
-    }
+    gabungRekapSiswa(perSiswa, hasil.perSiswa)
 
     sesiHasil.push(hasil.rekap)
   }
@@ -867,24 +926,11 @@ export async function rekapAbsensiSiswa(params: {
   const siswa = Array.from(perSiswa.values())
     .map((r) => ({
       ...r,
-      persenHadir: r.total > 0 ? Math.round((r.hadir / r.total) * 100) : 0,
+      persenHadir: persenHadirSiswa(r.total, r.hadir),
     }))
     .sort((a, b) => a.nama.localeCompare(b.nama, 'id'))
 
-  const ringkasan: RingkasanRekap = siswa.reduce<RingkasanRekap>(
-    (acc, r) => ({
-      total: acc.total + r.total,
-      hadir: acc.hadir + r.hadir,
-      izin: acc.izin + r.izin,
-      sakit: acc.sakit + r.sakit,
-      alpa: acc.alpa + r.alpa,
-      belum: acc.belum + r.belum,
-      persenHadir: 0,
-    }),
-    { total: 0, hadir: 0, izin: 0, sakit: 0, alpa: 0, belum: 0, persenHadir: 0 },
-  )
-  ringkasan.persenHadir =
-    ringkasan.total > 0 ? Math.round((ringkasan.hadir / ringkasan.total) * 100) : 0
+  const ringkasan = hitungRingkasanRekap(siswa)
 
   return { dari, sampai, sesi: sesiHasil, siswa, ringkasan }
 }

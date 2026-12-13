@@ -471,7 +471,7 @@ export function JadwalClient({
         <table className="w-full min-w-[720px] text-sm">
           <thead className="border-b border-gray-200 bg-brand-surface">
             <tr>
-              {['Tanggal', 'Jam', 'Materi', 'Pengajar', 'Prodi', 'Kelas', 'Status', ''].map((h, i) => (
+              {['Tanggal', 'Jam', 'Materi', 'Pengajar', 'Prodi', 'Kelas Master', 'Status', ''].map((h, i) => (
                 <th key={`${h}-${i}`} className="px-3 py-2 text-left font-semibold text-gray-700">
                   {h}
                 </th>
@@ -495,10 +495,16 @@ export function JadwalClient({
                 <td className="px-3 py-2 font-medium">{s.materi}</td>
                 <td className="px-3 py-2">{s.pengajarNama ?? '-'}</td>
                 <td className="px-3 py-2">{s.prodi ?? '-'}</td>
-                <td className="px-3 py-2">{s.kelas ?? '-'}</td>
+                <td className="px-3 py-2">{s.kelasNama ?? s.kelas ?? '-'}</td>
                 <td className="px-3 py-2">{s.status}</td>
                 <td className="px-3 py-2">
                   <div className="flex gap-2">
+                    <a
+                      href={`/admin/sesi/${s.id}/absensi`}
+                      className="text-xs font-medium text-green-700"
+                    >
+                      Absensi
+                    </a>
                     <button
                       type="button"
                       className="text-xs font-medium text-brand-primary"
@@ -889,83 +895,6 @@ export function JadwalClient({
         <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
           {panelSesi('Sesi Kelas Zoom Jumat (20:00-21:15)', sesi.filter((s) => s.isZoom))}
           <div className={KARTU}>
-            <h2 className="mb-3 font-semibold text-gray-800">Sesi kelas (Kelas Zoom Jumat 20:00-21:15)</h2>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[720px] text-sm">
-                <thead className="border-b border-gray-200 bg-brand-surface">
-                  <tr>
-                    {['Tanggal', 'Jam', 'Materi', 'Pengajar', 'Kelas Master', 'Status', ''].map((h, i) => (
-                      <th key={`${h}-${i}`} className="px-3 py-2 text-left font-semibold text-gray-700">
-                        {h}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {sesi.length === 0 && (
-                    <tr>
-                      <td colSpan={8} className="px-3 py-4 text-center text-gray-500">
-                        Belum ada sesi kelas.
-                      </td>
-                    </tr>
-                  )}
-                  {sesi.map((s) => (
-                    <tr key={s.id}>
-                      <td className="px-3 py-2">{selTanggalSesi(s.tanggal)}</td>
-                      <td className="px-3 py-2">
-                        {s.jamMulai}-{s.jamSelesai}
-                      </td>
-                      <td className="px-3 py-2 font-medium">{s.materi}</td>
-                      <td className="px-3 py-2">{s.pengajarNama ?? '-'}</td>
-                      <td className="px-3 py-2">{s.prodi ?? '-'}</td>
-                      <td className="px-3 py-2">{s.kelasNama ?? s.kelas ?? '-'}</td>
-                      <td className="px-3 py-2">{s.status}</td>
-                      <td className="px-3 py-2">
-                        <div className="flex gap-2">
-                          <a
-                            href={`/admin/sesi/${s.id}/absensi`}
-                            className="text-xs font-medium text-green-700"
-                          >
-                            Absensi
-                          </a>
-                          <button
-                            type="button"
-                            className="text-xs font-medium text-brand-primary"
-                            onClick={() =>
-                              setFormSesi({
-                                id: s.id,
-                                tanggal: s.tanggal,
-                                jamMulai: s.jamMulai,
-                                jamSelesai: s.jamSelesai,
-                                materi: s.materi,
-                                pengajarId: s.pengajarId ? String(s.pengajarId) : '',
-                                prodi: s.prodi ?? '',
-                                kelas: s.kelas ?? '',
-                                kelasId: s.kelasId ? String(s.kelasId) : '',
-                                status: s.status,
-                                catatan: s.catatan ?? '',
-                              })
-                            }
-                          >
-                            Ubah
-                          </button>
-                          <button
-                            type="button"
-                            className="text-xs font-medium text-red-600"
-                            onClick={() => hapusSesi(s.id)}
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <div className={KARTU}>
             <h2 className="mb-3 font-semibold text-gray-800">
               {formSesi.id ? 'Ubah sesi' : 'Tambah sesi kelas'}
             </h2>
@@ -1088,83 +1017,6 @@ export function JadwalClient({
       {tab === 'kelas' && (
         <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
           {panelSesi('Sesi kelas lainnya', sesi.filter((s) => !s.isZoom))}
-          <div className={KARTU}>
-            <h2 className="mb-3 font-semibold text-gray-800">Sesi kelas (Kelas Zoom Jumat 20:00-21:15)</h2>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[720px] text-sm">
-                <thead className="border-b border-gray-200 bg-brand-surface">
-                  <tr>
-                    {['Tanggal', 'Jam', 'Materi', 'Pengajar', 'Kelas Master', 'Status', ''].map((h, i) => (
-                      <th key={`${h}-${i}`} className="px-3 py-2 text-left font-semibold text-gray-700">
-                        {h}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {sesi.length === 0 && (
-                    <tr>
-                      <td colSpan={8} className="px-3 py-4 text-center text-gray-500">
-                        Belum ada sesi kelas.
-                      </td>
-                    </tr>
-                  )}
-                  {sesi.map((s) => (
-                    <tr key={s.id}>
-                      <td className="px-3 py-2">{selTanggalSesi(s.tanggal)}</td>
-                      <td className="px-3 py-2">
-                        {s.jamMulai}-{s.jamSelesai}
-                      </td>
-                      <td className="px-3 py-2 font-medium">{s.materi}</td>
-                      <td className="px-3 py-2">{s.pengajarNama ?? '-'}</td>
-                      <td className="px-3 py-2">{s.prodi ?? '-'}</td>
-                      <td className="px-3 py-2">{s.kelasNama ?? s.kelas ?? '-'}</td>
-                      <td className="px-3 py-2">{s.status}</td>
-                      <td className="px-3 py-2">
-                        <div className="flex gap-2">
-                          <a
-                            href={`/admin/sesi/${s.id}/absensi`}
-                            className="text-xs font-medium text-green-700"
-                          >
-                            Absensi
-                          </a>
-                          <button
-                            type="button"
-                            className="text-xs font-medium text-brand-primary"
-                            onClick={() =>
-                              setFormSesi({
-                                id: s.id,
-                                tanggal: s.tanggal,
-                                jamMulai: s.jamMulai,
-                                jamSelesai: s.jamSelesai,
-                                materi: s.materi,
-                                pengajarId: s.pengajarId ? String(s.pengajarId) : '',
-                                prodi: s.prodi ?? '',
-                                kelas: s.kelas ?? '',
-                                kelasId: s.kelasId ? String(s.kelasId) : '',
-                                status: s.status,
-                                catatan: s.catatan ?? '',
-                              })
-                            }
-                          >
-                            Ubah
-                          </button>
-                          <button
-                            type="button"
-                            className="text-xs font-medium text-red-600"
-                            onClick={() => hapusSesi(s.id)}
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
           <div className={KARTU}>
             <h2 className="mb-3 font-semibold text-gray-800">
               {formSesi.id ? 'Ubah sesi' : 'Tambah sesi kelas'}

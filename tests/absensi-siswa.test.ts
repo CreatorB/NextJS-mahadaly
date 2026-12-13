@@ -5,15 +5,21 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import {
   MINIMAL_KARAKTER_CARI,
+  cariKolomImpor,
   evaluasiBarisImpor,
   filterCariKias,
   filterCariSantri,
+  gabungRekapSiswa,
+  hitungRingkasanRekap,
   hitungSesiRekap,
   normalisasiJenisImpor,
   normalisasiStatusSiswa,
+  parseTanggalSiswa,
+  persenHadirSiswa,
   rentangBulanSiswa,
   sumberDariRef,
   susunAnggotaRoster,
+  type RekapSiswa,
   type SesiRingkas,
 } from '../src/lib/absensi-siswa'
 
@@ -275,4 +281,87 @@ test('rentang bulan rekap mengikuti kalender', () => {
 
   const feb = rentangBulanSiswa('2028-02')
   assert.equal(feb.sampai.toISOString().slice(0, 10), '2028-02-29')
+})
+
+test('kolom impor excel dikenali dari beberapa nama header', () => {
+  const template = cariKolomImpor(['Nama', 'NIS', 'Jenis'])
+  assert.equal(template.idxNama, 0)
+  assert.equal(template.idxNis, 1)
+  assert.equal(template.idxJenis, 2)
+
+  const campuran = cariKolomImpor(['No. Induk', 'Nama Santri', 'Program'])
+  assert.equal(campuran.idxNama, 1)
+  assert.equal(campuran.idxNis, 0)
+  assert.equal(campuran.idxJenis, 2)
+
+  const nisn = cariKolomImpor(['NISN', 'nama peserta'])
+  assert.equal(nisn.idxNis, 0)
+  assert.equal(nisn.idxNama, 1)
+
+  const tanpaJenis = cariKolomImpor(['Nama', 'Kode Registrasi'])
+  assert.equal(tanpaJenis.idxJenis, -1)
+  assert.equal(tanpaJenis.idxNis, 1)
+
+  const tanpaNama = cariKolomImpor(['NIS', 'Jenis'])
+  assert.equal(tanpaNama.idxNama, -1)
+})
+
+test('rekap bulanan menjumlahkan beberapa sesi untuk satu Santri', () => {
+  const perSiswa = new Map<string, RekapSiswa>()
+  const sesiPertama = hitungSesiRekap({
+    sesi: sesiDasar,
+    roster: rosterContoh,
+    absensi: [
+      { siswaId: 11, kiasSantriId: null, status: 'hadir' },
+      { siswaId: 12, kiasSantriId: null, status: 'izin' },
+    ],
+    libur: false,
+  })
+  gabungRekapSiswa(perSiswa, sesiPertama.perSiswa)
+
+  const sesiKedua = hitungSesiRekap({
+    sesi: { ...sesiDasar, sesiId: 8, tanggal: tgl('2026-12-12') },
+    roster: rosterContoh,
+    absensi: [
+      { siswaId: 11, kiasSantriId: null, status: 'hadir' },
+      { siswaId: 12, kiasSantriId: null, status: 'sakit' },
+    ],
+    libur: false,
+  })
+  gabungRekapSiswa(perSiswa, sesiKedua.perSiswa)
+
+  const ahmad = perSiswa.get('santri:11')
+  assert.equal(ahmad?.total, 2)
+  assert.equal(ahmad?.hadir, 2)
+  assert.equal(ahmad?.izin, 0)
+
+  const budi = perSiswa.get('santri:12')
+  assert.equal(budi?.total, 2)
+  assert.equal(budi?.izin, 1)
+  assert.equal(budi?.sakit, 1)
+  assert.equal(budi?.hadir, 0)
+
+  const ringkasan = hitungRingkasanRekap(Array.from(perSiswa.values()))
+  assert.equal(ringkasan.total, 6)
+  assert.equal(ringkasan.hadir, 2)
+  assert.equal(ringkasan.izin, 1)
+  assert.equal(ringkasan.sakit, 1)
+  assert.equal(ringkasan.belum, 2)
+  assert.equal(ringkasan.persenHadir, 33)
+})
+
+test('persen kehadiran dihitung bulat dan aman saat tanpa sesi', () => {
+  assert.equal(persenHadirSiswa(4, 3), 75)
+  assert.equal(persenHadirSiswa(3, 2), 67)
+  assert.equal(persenHadirSiswa(0, 0), 0)
+})
+
+test('tanggal rekap hanya menerima format yyyy-mm-dd yang valid', () => {
+  assert.equal(parseTanggalSiswa('2026-12-10')?.toISOString().slice(0, 10), '2026-12-10')
+  assert.equal(parseTanggalSiswa('10/12/2026'), null)
+  assert.equal(parseTanggalSiswa('2026-13-01'), null)
+  assert.equal(parseTanggalSiswa('2026-02-30'), null)
+  assert.equal(parseTanggalSiswa('2026-02-28')?.toISOString().slice(0, 10), '2026-02-28')
+  assert.equal(parseTanggalSiswa(''), null)
+  assert.equal(parseTanggalSiswa(null), null)
 })

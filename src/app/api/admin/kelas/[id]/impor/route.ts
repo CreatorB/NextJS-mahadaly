@@ -4,7 +4,7 @@ import { requireAdminApi } from '@/lib/kias-admin'
 import { fail, ok } from '@/types/api'
 import { catatRiwayat } from '@/lib/riwayat'
 import { bacaTabelDariBerkas, bersihkanHeader } from '@/lib/daftar-tools'
-import { evaluasiBarisImpor, normalisasiJenisImpor } from '@/lib/absensi-siswa'
+import { cariKolomImpor, evaluasiBarisImpor, normalisasiJenisImpor } from '@/lib/absensi-siswa'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -13,10 +13,6 @@ export const maxDuration = 120
 type Ctx = { params: Promise<{ id: string }> }
 
 const MAKS_UKURAN = 5 * 1024 * 1024
-
-const HEADER_NAMA = ['nama', 'nama Santri', 'nama santri', 'nama peserta']
-const HEADER_NIS = ['nis', 'nisn', 'no induk', 'no. induk', 'no_induk', 'kode registrasi', 'kode Registrasi']
-const HEADER_JENIS = ['jenis', 'sistem', 'program', 'sumber']
 
 export async function POST(req: NextRequest, { params }: Ctx) {
   try {
@@ -52,25 +48,13 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     }
 
     const header = bersihkanHeader(tabel[0])
-    const idxNama = header.findIndex((h) => {
-      const l = h.toLowerCase().trim()
-      return HEADER_NAMA.includes(l) || HEADER_NAMA.some((a) => l === a)
-    })
+    const { idxNama, idxNis, idxJenis } = cariKolomImpor(header)
     if (idxNama < 0) {
       return Response.json(
         fail('Kolom "Nama" tidak ditemukan. Unduh template lalu isi kolom Nama dan NIS.'),
         { status: 400 },
       )
     }
-
-    const idxNis = header.findIndex((h) => {
-      const l = h.toLowerCase().trim()
-      return HEADER_NIS.includes(l) || HEADER_NIS.some((a) => l.includes(a))
-    })
-    const idxJenis = header.findIndex((h) => {
-      const l = h.toLowerCase().trim()
-      return HEADER_JENIS.includes(l) || HEADER_JENIS.some((a) => l.includes(a))
-    })
 
     const adaDiKelas = await prisma.kelasSantri.findMany({
       where: { kelasId },

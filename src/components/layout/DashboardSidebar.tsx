@@ -19,16 +19,20 @@ const KIAS_ITEMS = [
 ]
 
 const EVENT_ITEMS = [{ href: '/dashboard/events', label: 'Event Saya', icon: CalendarDays }]
+const WALI_ITEMS = [
+  { href: '/dashboard/wali/absensi', label: 'Rekap Kelas Saya', icon: ClipboardCheck },
+]
 
-function itemsFor(program: DashboardProgram) {
-  if (program === 'peserta') return EVENT_ITEMS
-  if (program === 'kias') return [...KIAS_ITEMS, ...EVENT_ITEMS]
-  if (program === 'both') return [...HKI_ITEMS, ...KIAS_ITEMS, ...EVENT_ITEMS]
-  return [...HKI_ITEMS, ...EVENT_ITEMS]
+function itemsFor(program: DashboardProgram, waliKelas: boolean) {
+  const wali = waliKelas ? WALI_ITEMS : []
+  if (program === 'peserta') return [...wali, ...EVENT_ITEMS]
+  if (program === 'kias') return [...KIAS_ITEMS, ...wali, ...EVENT_ITEMS]
+  if (program === 'both') return [...HKI_ITEMS, ...KIAS_ITEMS, ...wali, ...EVENT_ITEMS]
+  return [...HKI_ITEMS, ...wali, ...EVENT_ITEMS]
 }
 
-function NavLinks({ pathname, program, onNavigate, onLogout }: { pathname: string; program: DashboardProgram; onNavigate?: () => void; onLogout: () => void }) {
-  const navItems = itemsFor(program)
+function NavLinks({ pathname, program, waliKelas, onNavigate, onLogout }: { pathname: string; program: DashboardProgram; waliKelas?: boolean; onNavigate?: () => void; onLogout: () => void }) {
+  const navItems = itemsFor(program, Boolean(waliKelas))
   return (
     <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
       {navItems.map((item) => (
@@ -59,7 +63,7 @@ function NavLinks({ pathname, program, onNavigate, onLogout }: { pathname: strin
   )
 }
 
-export function DashboardSidebar({ nama, program = 'hki' }: { nama: string; program?: DashboardProgram }) {
+export function DashboardSidebar({ nama, program = 'hki', waliKelas = false }: { nama: string; program?: DashboardProgram; waliKelas?: boolean }) {
   const pathname = usePathname()
   const router = useRouter()
   const [isOpen, setIsOpen] = useState(false)
@@ -115,7 +119,7 @@ export function DashboardSidebar({ nama, program = 'hki' }: { nama: string; prog
                 <p className="text-xs text-blue-200">Peserta</p>
               </div>
             </div>
-            <NavLinks pathname={pathname} program={program} onNavigate={() => setIsOpen(false)} onLogout={logout} />
+            <NavLinks pathname={pathname} program={program} waliKelas={waliKelas} onNavigate={() => setIsOpen(false)} onLogout={logout} />
           </aside>
           {/* Backdrop */}
           <div className="flex-1 bg-black/50" onClick={() => setIsOpen(false)} />
@@ -136,7 +140,7 @@ export function DashboardSidebar({ nama, program = 'hki' }: { nama: string; prog
             </div>
           </div>
         </div>
-        <NavLinks pathname={pathname} program={program} onLogout={logout} />
+        <NavLinks pathname={pathname} program={program} waliKelas={waliKelas} onLogout={logout} />
       </aside>
     </>
   )

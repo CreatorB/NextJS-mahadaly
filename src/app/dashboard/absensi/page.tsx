@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { getSession } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { rekapAbsensiSiswa, rentangBulanSiswa } from '@/lib/absensi-siswa'
-import { ChevronLeft, ChevronRight, ClipboardCheck } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ClipboardCheck, CalendarCheck } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Absensi Saya — Ma\'had Aly Syathiby' }
@@ -87,6 +87,14 @@ export default async function DashboardAbsensiPage({ searchParams }: Ctx) {
         <h1 className="text-xl font-bold text-brand-primary">Rekap Absensi Saya</h1>
         <p className="text-sm text-gray-600">Kehadiran kelas Anda per bulan.</p>
       </div>
+
+      <Link
+        href="/dashboard/absensi/sesi"
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-brand-primary px-3 py-2 text-sm font-medium text-white transition hover:opacity-90"
+      >
+        <CalendarCheck className="h-4 w-4" />
+        Sesi Hari Ini dan Pengajuan Izin
+      </Link>
 
       <div className="flex items-center justify-between gap-2 rounded-xl border border-gray-200 bg-white p-3">
         <Link

@@ -99,6 +99,8 @@ export function AdminSidebar({ nama, roleId }: Props) {
           { href: '/admin/pengaturan-absensi', label: 'Pengaturan Absen', icon: SlidersHorizontal },
           { href: '/admin/jadwal', label: 'Jadwal & Slot', icon: CalendarDays },
           { href: '/admin/badal', label: 'Badal / Pengganti', icon: UserRound },
+          { href: '/admin/kelas', label: 'Kelas & Roster', icon: FolderTree },
+          { href: '/admin/absensi-siswa', label: 'Absensi Siswa', icon: Users },
         ],
       },
       ...(roleId === 1

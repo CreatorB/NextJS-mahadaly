@@ -1,8 +1,18 @@
 'use client'
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { ArrowLeft, Download, FileSpreadsheet, Search, Trash2, UserPlus, Users } from 'lucide-react'
+import {
+  ArrowLeft,
+  CalendarPlus,
+  Download,
+  FileSpreadsheet,
+  Search,
+  Trash2,
+  UserPlus,
+  Users,
+} from 'lucide-react'
 
 export interface KelasDetail {
   id: number
@@ -53,6 +63,8 @@ interface Props {
   program: ProgramOpsi[]
   kiasProgram: ProgramOpsi[]
   sesi: SesiItem[]
+  defaultDari: string
+  defaultSampai: string
 }
 
 interface HasilCari {
@@ -80,7 +92,17 @@ const TOMBOL =
 const TOMBOL_AWAL =
   'inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:opacity-50'
 
-export function KelasDetailClient({ kelas, rosterAwal, pegawai, program, kiasProgram, sesi }: Props) {
+export function KelasDetailClient({
+  kelas,
+  rosterAwal,
+  pegawai,
+  program,
+  kiasProgram,
+  sesi,
+  defaultDari,
+  defaultSampai,
+}: Props) {
+  const router = useRouter()
   const [kelasData, setKelasData] = useState<KelasDetail>(kelas)
   const [roster, setRoster] = useState<RosterItem[]>(rosterAwal)
   const [bukaUbah, setBukaUbah] = useState(false)
@@ -105,6 +127,19 @@ export function KelasDetailClient({ kelas, rosterAwal, pegawai, program, kiasPro
 
   const [berkas, setBerkas] = useState<File | null>(null)
   const [laporanImpor, setLaporanImpor] = useState<{ berhasil: number; gagal: BarisGagal[] } | null>(null)
+
+  const [rentang, setRentang] = useState({
+    dari: defaultDari,
+    sampai: defaultSampai,
+  })
+  const [pratinjau, setPratinjau] = useState<{
+    akanDibuat: number
+    sudahAda: number
+    libur: string[]
+    polaTidakCocok: number
+    contoh: Array<{ tanggal: string; jamMulai: string; jamSelesai: string; materi: string }>
+  } | null>(null)
+  const [memuatPola, setMemuatPola] = useState(false)
 
   const jumlahTerpilih = useMemo(() => Object.values(terpilih).filter(Boolean).length, [terpilih])
 
@@ -291,6 +326,46 @@ export function KelasDetailClient({ kelas, rosterAwal, pegawai, program, kiasPro
       await muatKelas()
     } finally {
       setLoading(false)
+    }
+  }
+
+  const cekPola = async () => {
+    setMemuatPola(true)
+    try {
+      const res = await fetch(`/api/admin/kelas/${kelas.id}/generate-sesi`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...rentang, preview: true }),
+      })
+      const data = await res.json()
+      if (!data.success) {
+        toast.error(data.message ?? 'Gagal membaca pola jadwal')
+        return
+      }
+      setPratinjau(data.data)
+    } finally {
+      setMemuatPola(false)
+    }
+  }
+
+  const buatSesi = async () => {
+    setMemuatPola(true)
+    try {
+      const res = await fetch(`/api/admin/kelas/${kelas.id}/generate-sesi`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(rentang),
+      })
+      const data = await res.json()
+      if (!data.success) {
+        toast.error(data.message ?? 'Gagal membuat sesi dari pola')
+        return
+      }
+      toast.success(data.message ?? 'Sesi dibuat dari pola mingguan')
+      setPratinjau(null)
+      router.refresh()
+    } finally {
+      setMemuatPola(false)
     }
   }
 
@@ -561,6 +636,71 @@ export function KelasDetailClient({ kelas, rosterAwal, pegawai, program, kiasPro
                 {laporanImpor.gagal.map((g, i) => (
                   <li key={`${g.baris}-${i}`} className="text-xs text-red-700">
                     Baris {g.baris} ({g.nama || g.nis || '-'}): {g.alasan}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className={KARTU}>
+        <h2 className="mb-1 flex items-center gap-2 font-semibold text-gray-800">
+          <CalendarPlus className="h-4 w-4" />
+          Buat Sesi dari Pola Mingguan
+        </h2>
+        <p className="mb-3 text-xs text-gray-600">
+          Sesi dibuat mengikuti pola jadwal per pekan. Hari libur dilewati, dan sesi yang sudah
+          ada tidak dibuat ulang.
+        </p>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <label className="block text-sm text-gray-700">
+            <span className="mb-1 block text-xs font-semibold uppercase">Dari tanggal</span>
+            <input
+              type="date"
+              className={INPUT}
+              value={rentang.dari}
+              onChange={(e) => setRentang((r) => ({ ...r, dari: e.target.value }))}
+            />
+          </label>
+          <label className="block text-sm text-gray-700">
+            <span className="mb-1 block text-xs font-semibold uppercase">Sampai tanggal</span>
+            <input
+              type="date"
+              className={INPUT}
+              value={rentang.sampai}
+              onChange={(e) => setRentang((r) => ({ ...r, sampai: e.target.value }))}
+            />
+          </label>
+        </div>
+
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button type="button" className={TOMBOL_AWAL} onClick={cekPola} disabled={memuatPola}>
+            <Search className="h-4 w-4" />
+            Cek Dulu
+          </button>
+          <button type="button" className={TOMBOL} onClick={buatSesi} disabled={memuatPola}>
+            <CalendarPlus className="h-4 w-4" />
+            {memuatPola ? 'Memproses…' : 'Buat Sesi'}
+          </button>
+        </div>
+
+        {pratinjau && (
+          <div className="mt-3 rounded-lg border border-gray-200 p-3 text-sm">
+            <p className="font-semibold text-gray-800">{pratinjau.akanDibuat} sesi akan dibuat.</p>
+            <ul className="mt-1 space-y-0.5 text-xs text-gray-600">
+              <li>{pratinjau.sudahAda} sesi sudah ada dan dilewati.</li>
+              <li>{pratinjau.libur.length} tanggal libur dilewati.</li>
+              {pratinjau.polaTidakCocok > 0 && (
+                <li>{pratinjau.polaTidakCocok} baris pola tidak cocok dengan kelas ini.</li>
+              )}
+            </ul>
+            {pratinjau.contoh.length > 0 && (
+              <ul className="mt-2 space-y-0.5 text-xs text-gray-700">
+                {pratinjau.contoh.map((c) => (
+                  <li key={`${c.tanggal}-${c.jamMulai}-${c.materi}`}>
+                    {c.tanggal} · {c.jamMulai}-{c.jamSelesai} · {c.materi}
                   </li>
                 ))}
               </ul>

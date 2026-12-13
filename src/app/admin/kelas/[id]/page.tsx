@@ -1,10 +1,9 @@
 import prisma from '@/lib/prisma'
 import { notFound } from 'next/navigation'
+import { tanggalHariIniWib } from '@/lib/wib'
 import {
   KelasDetailClient,
   type KelasDetail,
-  type PegawaiOpsi,
-  type ProgramOpsi,
   type RosterItem,
 } from './KelasDetailClient'
 
@@ -95,6 +94,9 @@ export default async function AdminKelasDetailPage({ params }: Ctx) {
     isActive: kelas.isActive,
   }
 
+  const hariIni = tanggalHariIniWib()
+  const sebulanNya = new Date(hariIni.getTime() + 30 * 86400000)
+
   return (
     <KelasDetailClient
       kelas={detail}
@@ -102,6 +104,8 @@ export default async function AdminKelasDetailPage({ params }: Ctx) {
       pegawai={pegawai.map((p) => ({ id: p.id, nama: p.nama }))}
       program={program.map((p) => ({ id: p.id, nama: p.namaProgram }))}
       kiasProgram={kiasProgram.map((p) => ({ id: p.id, nama: p.namaProgram }))}
+      defaultDari={hariIni.toISOString().slice(0, 10)}
+      defaultSampai={sebulanNya.toISOString().slice(0, 10)}
       sesi={sesi.map((s) => ({
         id: s.id,
         tanggal: s.tanggal.toISOString().slice(0, 10),

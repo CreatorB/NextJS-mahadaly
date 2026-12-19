@@ -126,6 +126,7 @@ export function AbsenClient({
   const sudahMasuk = Boolean(hariIni?.jamMasuk)
   const sudahPulang = Boolean(hariIni?.jamPulang)
   const hariTertutup = STATUS_TERTUTUP.includes(hariIni?.status ?? '')
+  const [konfirmasi, setKonfirmasi] = useState<{ jam: string; metode: Metode } | null>(null)
   const labelTombol = useMemo(() => {
     if (!sudahMasuk) return 'Absen Masuk'
     if (!sudahPulang) return 'Absen Pulang'
@@ -476,7 +477,12 @@ export function AbsenClient({
               </span>
             </div>
             <button
-              onClick={handleAbsen}
+              onClick={() =>
+                setKonfirmasi({
+                  jam: jamWib(new Date().toISOString()),
+                  metode,
+                })
+              }
               disabled={loading}
               className={`inline-flex items-center gap-2 rounded-lg px-6 py-3 text-sm font-semibold transition disabled:opacity-60 ${warnaTombol}`}
             >
@@ -494,6 +500,35 @@ export function AbsenClient({
                 ? 'Tombol oranye untuk absen pulang. Setelah absen pulang, absen hari ini selesai.'
                 : 'Tombol hijau untuk absen masuk. Setelah absen masuk, tombol berubah oranye untuk absen pulang.'}
             </p>
+            {konfirmasi && (
+              <div className="w-full rounded-xl border-2 border-brand-primary/30 bg-white p-4">
+                <p className="font-semibold text-gray-900">Konfirmasi {labelTombol}</p>
+                <p className="mt-1 text-sm text-gray-600">
+                  Jam {konfirmasi.jam} WIB, metode {konfirmasi.metode === 'gps' ? 'GPS' : konfirmasi.metode === 'wifi' ? 'Wi-Fi Ma\'had' : 'Daring (Online)'}. Absen yang sudah terkirim tidak bisa dibatalkan.
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setKonfirmasi(null)
+                      void handleAbsen()
+                    }}
+                    disabled={loading}
+                    className={`inline-flex items-center gap-2 rounded-lg px-5 py-3 text-sm font-semibold transition disabled:opacity-60 ${warnaTombol}`}
+                  >
+                    {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                    Ya, {labelTombol}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setKonfirmasi(null)}
+                    className="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-5 py-3 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
+                  >
+                    Batal
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           <p className="flex items-start gap-2 rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs text-amber-800">

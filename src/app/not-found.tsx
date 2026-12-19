@@ -1,5 +1,11 @@
 import Link from 'next/link'
+import type { Metadata } from 'next'
 import { Home, Search } from 'lucide-react'
+
+export const metadata: Metadata = {
+  title: 'Halaman Tidak Ditemukan',
+  robots: { index: false, follow: false },
+}
 
 /**
  * Halaman 404 dengan jalan keluar (sebelumnya Next.js memakai halaman 404

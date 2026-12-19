@@ -29,13 +29,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     halaman.ringkasan ?? `Informasi ${halaman.judul} Ma'had Aly Al-Imam Asy-Syathiby.`
 
   return {
-    title: `${halaman.judul} | Ma'had Aly`,
+    title: `${halaman.judul}`,
     description,
     alternates: { canonical: `/program/mahadaly/${halaman.slug}` },
     openGraph: {
-      title: `${halaman.judul} | Ma'had Aly — Asy-Syathiby`,
+      title: `${halaman.judul}`,
       description,
       url: `/program/mahadaly/${halaman.slug}`,
+      siteName: "Ma'had Aly Al-Imam Asy-Syathiby",
       type: 'article',
       locale: 'id_ID',
       images: [
@@ -49,7 +50,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     },
     twitter: {
       card: 'summary_large_image',
-      title: `${halaman.judul} | Ma'had Aly`,
+      title: `${halaman.judul}`,
       description,
       images: ['/images/mahadalysyathiby-logo-landscape-name-color-trim.png'],
     },

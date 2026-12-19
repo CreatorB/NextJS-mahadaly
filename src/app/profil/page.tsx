@@ -5,6 +5,7 @@ import { YouTubeEmbed } from '@/components/YouTubeEmbed'
 import { getProfil, sanitizeProfilKonten } from '@/lib/profil'
 import { getKontenMap } from '@/lib/konten'
 import { youtubeEmbedUrl } from '@/lib/youtube'
+import { APP_BASE_URL, buildBreadcrumbJsonLd } from '@/lib/berita-seo'
 
 export const dynamic = 'force-dynamic'
 
@@ -13,17 +14,18 @@ const DESCRIPTION =
 
 export async function generateMetadata(): Promise<Metadata> {
   return {
-    title: "Profil Ma'had Aly — Asy-Syathiby",
+    title: "Profil Ma'had",
     description: DESCRIPTION,
     alternates: { canonical: '/profil' },
     openGraph: {
-      title: "Profil Ma'had Aly Al-Imam Asy-Syathiby",
+      title: "Profil Ma'had",
       description: DESCRIPTION,
       url: '/profil',
+      siteName: "Ma'had Aly Al-Imam Asy-Syathiby",
       type: 'website',
       locale: 'id_ID',
     },
-    twitter: { card: 'summary_large_image', title: "Profil Ma'had Aly — Asy-Syathiby", description: DESCRIPTION },
+    twitter: { card: 'summary_large_image', title: "Profil Ma'had", description: DESCRIPTION },
   }
 }
 
@@ -31,6 +33,11 @@ export default async function ProfilPage() {
   const profil = await getProfil()
   const konten = await getKontenMap()
   const embed = youtubeEmbedUrl(profil.videoUrl)
+
+  const jsonLd = buildBreadcrumbJsonLd([
+    { name: 'Beranda', url: `${APP_BASE_URL}/` },
+    { name: "Profil Ma'had", url: `${APP_BASE_URL}/profil` },
+  ])
 
   return (
     <>
@@ -86,6 +93,9 @@ export default async function ProfilPage() {
           </div>
         </section>
       </main>
+
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+
       <Footer />
     </>
   )

@@ -7,7 +7,10 @@ import { muatKonteksJadwal, jamKerjaUntuk, namaHariLibur, slotUntukTanggal } fro
 import { AbsenClient, type BarisAbsensi, type JadwalView, type PengajuanView } from './AbsenClient'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Absen Kerja — Ma\'had Aly' }
+export const metadata = {
+  title: 'Absen Kerja — Ma\'had Aly',
+  robots: { index: false, follow: false },
+}
 
 export default async function AbsenPage() {
   const session = await getSession()

@@ -9,7 +9,10 @@ import { validateRegistrationLink } from '@/lib/registration-link'
 
 export const dynamic = 'force-dynamic'
 
-export const metadata: Metadata = { title: "Formulir Pendaftaran — Ma'had Aly Syathiby" }
+export const metadata: Metadata = {
+  title: "Formulir Pendaftaran — Ma'had Aly Syathiby",
+  robots: { index: false, follow: false },
+}
 
 async function getData() {
   const [infoPsb, programs, pekerjaans] = await Promise.all([

@@ -8,7 +8,19 @@ import { eventImages, eventImageUrl, isEventRegistrationOpen } from '@/lib/event
 import { formatRupiah } from '@/lib/kias'
 
 export const dynamic = 'force-dynamic'
-export const metadata: Metadata = { title: 'Event — Asy-Syathiby', description: 'Daurah, kajian, dan kegiatan Ma\'had Imam Asy-Syathiby.' }
+export const metadata: Metadata = {
+  title: 'Event, Daurah & Kajian',
+  description: 'Daurah, kajian, dan kegiatan Ma\'had Imam Asy-Syathiby.',
+  alternates: { canonical: '/events' },
+  openGraph: {
+    type: 'website',
+    title: 'Event, Daurah & Kajian',
+    description: 'Daurah, kajian, dan kegiatan Ma\'had Imam Asy-Syathiby.',
+    url: '/events',
+    siteName: "Ma'had Aly Al-Imam Asy-Syathiby",
+    locale: 'id_ID',
+  },
+}
 
 const tgl = (d: Date) => d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 

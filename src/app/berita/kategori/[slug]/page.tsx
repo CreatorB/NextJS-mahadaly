@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const kategori = await getKategori((await params).slug)
   if (!kategori) return { title: 'Kategori tidak ditemukan' }
 
-  const title = kategori.seoTitle?.trim() || `${kategori.nama} — Berita Ma'had Aly`
+  const title = kategori.seoTitle?.trim() || kategori.nama
   const description =
     kategori.seoDescription?.trim() ||
     kategori.deskripsi?.trim() ||

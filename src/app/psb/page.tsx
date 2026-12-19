@@ -9,6 +9,7 @@ import prisma from '@/lib/prisma'
 import { validateRegistrationLink } from '@/lib/registration-link'
 import { getCatalogRekap } from '@/lib/program-catalog'
 import { getKontenMap } from '@/lib/konten'
+import { APP_BASE_URL, buildBreadcrumbJsonLd } from '@/lib/berita-seo'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,9 +19,10 @@ export async function generateMetadata({ searchParams }: { searchParams: SearchP
   const params = await searchParams
   const info = await prisma.infoPsb.findFirst({ orderBy: { tahunAjaran: 'desc' } })
   const tahun = info?.tahunAjaran ?? '2026'
+  const tahunAwal = parseInt(tahun.split('/')[0], 10) || 2026
   const title = params.id
-    ? 'Pendaftaran Khusus — Ma\'had Aly Asy-Syathiby'
-    : `Penerimaan Santri & Mahasiswa Baru ${tahun}/${Number(tahun) + 1}`
+    ? 'Pendaftaran Khusus'
+    : `Penerimaan Santri & Mahasiswa Baru ${tahunAwal}/${tahunAwal + 1}`
 
   return {
     title,
@@ -31,6 +33,7 @@ export async function generateMetadata({ searchParams }: { searchParams: SearchP
       description:
         "Pilih program pendaftaran di Ma'had Aly Al-Imam Asy-Syathiby: Hukum Keluarga Islam (HKI) S1 dan KIAS (Kursus Ilmu Bahasa Arab & Syar'i).",
       url: '/psb',
+      siteName: "Ma'had Aly Al-Imam Asy-Syathiby",
       type: 'website',
       locale: 'id_ID',
       images: [
@@ -73,6 +76,11 @@ export default async function PsbHubPage({ searchParams }: { searchParams: Searc
   const linkData = specialLink && specialLink.ok ? specialLink : null
 
   const tahun = rekap.programs.find((p) => p.tahunAjaran)?.tahunAjaran ?? '2026'
+
+  const jsonLd = buildBreadcrumbJsonLd([
+    { name: 'Beranda', url: `${APP_BASE_URL}/` },
+    { name: 'Pendaftaran', url: `${APP_BASE_URL}/psb` },
+  ])
 
   return (
     <>
@@ -170,6 +178,9 @@ export default async function PsbHubPage({ searchParams }: { searchParams: Searc
           </div>
         </section>
       </main>
+
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+
       <Footer />
     </>
   )

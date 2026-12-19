@@ -4,7 +4,14 @@ import { toast } from 'sonner'
 import { CalendarClock, CalendarDays, CalendarOff, CalendarRange, Clock, FileDown, Plus, Save, Trash2, Users, Video } from 'lucide-react'
 import { NAMA_HARI } from '@/lib/hari'
 import { LABEL_LIBUR_SESI } from '@/lib/libur'
-import { tanggalStringWib } from '@/lib/wib'
+import {
+  bulanDariTanggal,
+  formatBulan,
+  labelRentangPekan,
+  peekBerjalan,
+  rentangPekan,
+} from '@/lib/minggu'
+import { tanggalHariIniWib, tanggalStringWib } from '@/lib/wib'
 import { ExportLink } from '@/components/admin/ExportButtons'
 import { PolaJadwalPanel } from '@/app/admin/jadwal/PolaJadwalPanel'
 
@@ -106,6 +113,12 @@ export function JadwalClient({
   const [loading, setLoading] = useState(false)
   const [bulan, setBulan] = useState(tanggalStringWib().slice(0, 7))
   const setLibur = useMemo(() => new Set(liburTanggal), [liburTanggal])
+  const peekAktif = useMemo(() => {
+    const hariIni = tanggalHariIniWib()
+    if (bulan !== bulanDariTanggal(hariIni)) return null
+    return peekBerjalan(hariIni)
+  }, [bulan])
+  const daftarPekan = useMemo(() => rentangPekan(bulan), [bulan])
 
   const [formSlot, setFormSlot] = useState({
     id: 0,
@@ -538,7 +551,8 @@ export function JadwalClient({
         <div>
           <h1 className="text-xl font-bold text-brand-primary">Jadwal & Slot Waktu</h1>
           <p className="text-sm text-gray-600">
-            Slot jam, jadwal per pekan, sesi Kelas Zoom Jumat, dan export rekap bulanan.
+            Slot jam, jadwal kerja per pekan, pola jadwal perkuliahan yang tampil di halaman
+            publik, sesi Kelas Zoom Jumat, dan export rekap bulanan.
           </p>
         </div>
         <div className="flex flex-wrap items-end gap-2">
@@ -568,7 +582,7 @@ export function JadwalClient({
           [
             ['slot', 'Slot Waktu', Clock],
             ['pekan', 'Jadwal Pekan', CalendarDays],
-            ['materi', 'Pola Jadwal', CalendarRange],
+            ['materi', 'Pola Perkuliahan', CalendarRange],
             ['zoom', 'Kelas Zoom Jumat', Video],
             ['kelas', 'Sesi Kelas', CalendarClock],
             ['kelompok', 'Kelompok Pegawai', Users],
@@ -776,6 +790,20 @@ export function JadwalClient({
               ))}
             </select>
           </label>
+          <div className="mb-3 rounded-lg bg-brand-surface p-3 text-xs text-gray-700">
+            <p className="mb-1 font-semibold">Pemetaan pekan bulan {formatBulan(bulan)}</p>
+            <ul className="space-y-0.5">
+              {daftarPekan.map((r) => (
+                <li
+                  key={r.pekan}
+                  className={r.pekan === peekAktif ? 'font-semibold text-brand-primary' : ''}
+                >
+                  Pekan {r.pekan}: {labelRentangPekan(r.pekan, bulan, true)}
+                  {r.pekan === peekAktif ? ' (minggu berjalan)' : ''}
+                </li>
+              ))}
+            </ul>
+          </div>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-sm">
               <thead className="border-b border-gray-200 bg-brand-surface">
@@ -795,8 +823,18 @@ export function JadwalClient({
                 {[1, 2, 3, 4].map((pekan) => {
                   const aktif = jadwalAktif.get(`${pegawaiTerpilih}:${pekan}`)
                   return (
-                    <tr key={pekan}>
-                      <td className="px-3 py-2 font-medium">Pekan {pekan}</td>
+                    <tr key={pekan} className={pekan === peekAktif ? 'bg-brand-surface/50' : undefined}>
+                      <td className="px-3 py-2">
+                        <span className="font-medium">Pekan {pekan}</span>
+                        <span className="block text-xs text-gray-500">
+                          {labelRentangPekan(pekan, bulan)}
+                        </span>
+                        {pekan === peekAktif && (
+                          <span className="mt-1 inline-block rounded-full bg-brand-surface px-2 py-0.5 text-xs font-medium text-brand-primary">
+                            minggu berjalan
+                          </span>
+                        )}
+                      </td>
                       {slotPegawai.map((s) => (
                         <td key={s.id} className="px-3 py-2">
                           <select

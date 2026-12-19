@@ -1,6 +1,8 @@
 import prisma from '@/lib/prisma'
 
-export const MAKS_PEKAN = 4
+export { MAKS_PEKAN, hitungMingguBulan, tanggalAwalMinggu } from '@/lib/minggu'
+export type { MingguBulan } from '@/lib/minggu'
+
 export const TIPE_SLOT_REGULER = 'reguler'
 export const TIPE_SLOT_ZOOM_JUMAT = 'zoom_jumat'
 export const KODE_KELOMPOK_BAWAAN = 'pegawai'
@@ -35,14 +37,6 @@ export interface SlotInfo {
   isActive: boolean
 }
 
-export interface MingguBulan {
-  urutan: number
-  pekan: number
-  mulai: Date
-  selesai: Date
-  hari: Date[]
-}
-
 export interface BarisJadwal {
   id: number
   pegawaiId: number
@@ -51,42 +45,6 @@ export interface BarisJadwal {
   tanggalEfektif: Date
   tanggalBerakhir: Date | null
   isActive: boolean
-}
-
-export function tanggalAwalMinggu(tanggal: Date): Date {
-  const hari = tanggal.getUTCDay()
-  const mundur = hari === 0 ? 6 : hari - 1
-  return new Date(
-    Date.UTC(tanggal.getUTCFullYear(), tanggal.getUTCMonth(), tanggal.getUTCDate() - mundur),
-  )
-}
-
-export function hitungMingguBulan(bulan: string): MingguBulan[] {
-  const [tahun, bulanKe] = bulan.split('-').map((x) => Number.parseInt(x, 10))
-  if (!Number.isFinite(tahun) || !Number.isFinite(bulanKe)) return []
-  const awalBulan = new Date(Date.UTC(tahun, bulanKe - 1, 1))
-  const akhirBulan = new Date(Date.UTC(tahun, bulanKe, 0))
-  const hasil: MingguBulan[] = []
-  let mulai = tanggalAwalMinggu(awalBulan)
-  let urutan = 1
-  while (mulai.getTime() <= akhirBulan.getTime()) {
-    const selesai = new Date(mulai.getTime() + 6 * 86400000)
-    const hari: Date[] = []
-    for (let d = 0; d < 7; d++) {
-      const t = new Date(mulai.getTime() + d * 86400000)
-      if (t.getTime() >= awalBulan.getTime() && t.getTime() <= akhirBulan.getTime()) hari.push(t)
-    }
-    hasil.push({
-      urutan,
-      pekan: ((urutan - 1) % MAKS_PEKAN) + 1,
-      mulai,
-      selesai,
-      hari,
-    })
-    urutan += 1
-    mulai = new Date(mulai.getTime() + 7 * 86400000)
-  }
-  return hasil
 }
 
 export function keFormatTanggal(tanggal: Date): string {

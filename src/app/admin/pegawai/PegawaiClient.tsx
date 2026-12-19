@@ -34,6 +34,12 @@ export interface BarisPegawai {
   jamMasuk: string | null
   jamPulang: string | null
   toleransiMenit: number | null
+  jamEfektif: {
+    jamMasuk: string
+    jamPulang: string
+    sumber: 'manual' | 'shift' | 'jadwal' | 'global'
+    namaShift: string | null
+  }
   isActive: boolean
   absenDaring: boolean
   akun: { id: number; email: string; isActive: boolean; passwordSudahDiubah: boolean } | null
@@ -58,6 +64,17 @@ const KOSONG = {
   jamPulang: '',
   toleransiMenit: '',
   absenDaring: false,
+}
+
+function labelSumberJam(p: BarisPegawai): string {
+  const jamMasukManual = Boolean(p.jamMasuk)
+  const jamPulangManual = Boolean(p.jamPulang)
+  if (jamMasukManual && jamPulangManual) return 'jam manual pegawai'
+  if (jamMasukManual || jamPulangManual) return 'jam manual sebagian'
+  if (p.jamEfektif.sumber === 'manual') return 'hanya toleransi manual'
+  if (p.jamEfektif.sumber === 'shift') return `shift ${p.jamEfektif.namaShift ?? ''}`.trim()
+  if (p.jamEfektif.sumber === 'jadwal') return `jadwal ${p.jamEfektif.namaShift ?? ''}`.trim()
+  return 'mengikuti jam global'
 }
 
 export function PegawaiClient({ data }: { data: BarisPegawai[] }) {
@@ -392,6 +409,9 @@ export function PegawaiClient({ data }: { data: BarisPegawai[] }) {
                 (h) => (
                   <th key={h} className="px-3 py-2 text-left font-semibold text-gray-700">
                     {h}
+                    {h === 'Jam Kerja' && (
+                      <span className="block text-xs font-normal text-gray-500">(hari ini)</span>
+                    )}
                   </th>
                 ),
               )}
@@ -427,16 +447,17 @@ export function PegawaiClient({ data }: { data: BarisPegawai[] }) {
                   )}
                 </td>
                 <td className="px-3 py-2 text-gray-600">{p.noHp ?? '-'}</td>
-                <td className="px-3 py-2 text-gray-600">{p.email ?? '-'}</td>
+                <td className="max-w-[9rem] truncate px-3 py-2 text-gray-600 md:max-w-none">
+                  <span title={p.email ?? undefined}>{p.email ?? '-'}</span>
+                </td>
                 <td className="px-3 py-2 text-gray-600">
-                  {p.jamMasuk || p.jamPulang ? (
-                    <span className="inline-flex items-center gap-1">
-                      <Clock className="h-3 w-3 text-brand-primary" />
-                      {p.jamMasuk?.slice(0, 5) ?? '--:--'} - {p.jamPulang?.slice(0, 5) ?? '--:--'}
-                    </span>
-                  ) : (
-                    <span className="text-xs text-gray-400">global</span>
-                  )}
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                    <Clock className="h-3 w-3 text-brand-primary" />
+                    {p.jamEfektif.jamMasuk.slice(0, 5)} - {p.jamEfektif.jamPulang.slice(0, 5)}
+                  </span>
+                  <span className="block text-xs text-gray-500">
+                    {labelSumberJam(p)}
+                  </span>
                 </td>
                 <td className="px-3 py-2 text-gray-600">
                   {p.akun ? (

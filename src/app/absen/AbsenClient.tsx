@@ -126,11 +126,15 @@ export function AbsenClient({
   const sudahMasuk = Boolean(hariIni?.jamMasuk)
   const sudahPulang = Boolean(hariIni?.jamPulang)
   const hariTertutup = STATUS_TERTUTUP.includes(hariIni?.status ?? '')
+  const [konfirmasi, setKonfirmasi] = useState<{ jam: string; metode: Metode } | null>(null)
   const labelTombol = useMemo(() => {
     if (!sudahMasuk) return 'Absen Masuk'
     if (!sudahPulang) return 'Absen Pulang'
     return 'Absen Hari Ini Selesai'
   }, [sudahMasuk, sudahPulang])
+  const warnaTombol = !sudahMasuk
+    ? 'bg-emerald-600 text-emerald-950 hover:bg-emerald-500'
+    : 'bg-amber-500 text-amber-950 hover:bg-amber-400'
 
   const ambilGps = (): Promise<{ lat: number; lon: number }> =>
     new Promise((resolve, reject) => {
@@ -322,13 +326,13 @@ export function AbsenClient({
 
         {(sudahMasuk || sudahPulang) && (
           <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-xl bg-brand-surface p-3">
-              <p className="text-xs text-gray-500">Jam Masuk</p>
-              <p className="text-lg font-semibold text-gray-900">{jamWib(hariIni?.jamMasuk ?? null)}</p>
+            <div className="rounded-xl bg-emerald-50 p-3">
+              <p className="text-xs text-emerald-700">Jam Masuk</p>
+              <p className="text-lg font-semibold text-emerald-900">{jamWib(hariIni?.jamMasuk ?? null)}</p>
             </div>
-            <div className="rounded-xl bg-brand-surface p-3">
-              <p className="text-xs text-gray-500">Jam Pulang</p>
-              <p className="text-lg font-semibold text-gray-900">{jamWib(hariIni?.jamPulang ?? null)}</p>
+            <div className="rounded-xl bg-amber-50 p-3">
+              <p className="text-xs text-amber-700">Jam Pulang</p>
+              <p className="text-lg font-semibold text-amber-900">{jamWib(hariIni?.jamPulang ?? null)}</p>
             </div>
             <div className="rounded-xl bg-brand-surface p-3">
               <p className="text-xs text-gray-500">Metode</p>
@@ -455,10 +459,32 @@ export function AbsenClient({
           </div>
 
           <div className="flex flex-wrap gap-3">
+            <div className="w-full">
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium ${
+                  sudahMasuk ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'
+                }`}
+              >
+                {sudahMasuk ? (
+                  <>
+                    <LogOut className="h-4 w-4" /> Langkah 2 dari 2 - absen pulang
+                  </>
+                ) : (
+                  <>
+                    <LogIn className="h-4 w-4" /> Langkah 1 dari 2 - absen masuk
+                  </>
+                )}
+              </span>
+            </div>
             <button
-              onClick={handleAbsen}
+              onClick={() =>
+                setKonfirmasi({
+                  jam: jamWib(new Date().toISOString()),
+                  metode,
+                })
+              }
               disabled={loading}
-              className="inline-flex items-center gap-2 rounded-lg bg-brand-primary px-6 py-3 text-sm font-semibold text-white transition hover:bg-brand-primary/90 disabled:opacity-60"
+              className={`inline-flex items-center gap-2 rounded-lg px-6 py-3 text-sm font-semibold transition disabled:opacity-60 ${warnaTombol}`}
             >
               {loading ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -469,6 +495,11 @@ export function AbsenClient({
               )}
               {labelTombol}
             </button>
+            <p className="w-full text-xs text-gray-500">
+              {sudahMasuk
+                ? 'Tombol oranye untuk absen pulang. Setelah absen pulang, absen hari ini selesai.'
+                : 'Tombol hijau untuk absen masuk. Setelah absen masuk, tombol berubah oranye untuk absen pulang.'}
+            </p>
           </div>
 
           <p className="flex items-start gap-2 rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs text-amber-800">
@@ -692,6 +723,60 @@ export function AbsenClient({
           </div>
         )}
       </div>
+
+      {konfirmasi && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Konfirmasi ${labelTombol}`}
+        >
+          <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl">
+            <div className="flex items-start gap-3">
+              <span
+                className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
+                  sudahMasuk ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'
+                }`}
+              >
+                {sudahMasuk ? <LogOut className="h-5 w-5" /> : <LogIn className="h-5 w-5" />}
+              </span>
+              <div>
+                <p className="text-base font-semibold text-gray-900">Konfirmasi {labelTombol}</p>
+                <p className="mt-1 text-sm text-gray-600">
+                  Jam {konfirmasi.jam} WIB, metode{' '}
+                  {konfirmasi.metode === 'gps'
+                    ? 'GPS'
+                    : konfirmasi.metode === 'wifi'
+                      ? 'Wi-Fi Ma\'had'
+                      : 'Daring (Online)'}
+                  . Absen yang sudah terkirim tidak bisa dibatalkan.
+                </p>
+              </div>
+            </div>
+            <div className="mt-5 flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setKonfirmasi(null)
+                  void handleAbsen()
+                }}
+                disabled={loading}
+                className={`inline-flex w-full items-center justify-center gap-2 rounded-lg px-5 py-3 text-sm font-semibold transition disabled:opacity-60 ${warnaTombol}`}
+              >
+                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                Ya, {labelTombol}
+              </button>
+              <button
+                type="button"
+                onClick={() => setKonfirmasi(null)}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-gray-300 px-5 py-3 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
+              >
+                Batal
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

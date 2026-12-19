@@ -1,9 +1,17 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { Loader2, Plus, Save, Trash2 } from 'lucide-react'
 import { NAMA_HARI } from '@/lib/hari'
+import {
+  bulanDariTanggal,
+  formatBulan,
+  labelRentangPekan,
+  peekBerjalan,
+  rentangPekan,
+} from '@/lib/minggu'
+import { tanggalHariIniWib } from '@/lib/wib'
 
 interface PegawaiOpsi {
   id: number
@@ -56,9 +64,13 @@ export function PolaJadwalPanel({ pegawai }: { pegawai: PegawaiOpsi[] }) {
   const [pola, setPola] = useState<Pola[]>([])
   const [memuat, setMemuat] = useState(true)
   const [menyimpan, setMenyimpan] = useState(false)
+  const hariIni = useMemo(() => tanggalHariIniWib(), [])
+  const bulan = useMemo(() => bulanDariTanggal(hariIni), [hariIni])
+  const peekAktif = useMemo(() => peekBerjalan(hariIni), [hariIni])
+  const daftarPekan = useMemo(() => rentangPekan(bulan), [bulan])
   const [form, setForm] = useState({
     id: 0,
-    pekan: 1,
+    pekan: peekAktif ?? 1,
     hari: 5,
     jamMulai: '07:30',
     jamSelesai: '08:45',
@@ -184,6 +196,18 @@ export function PolaJadwalPanel({ pegawai }: { pegawai: PegawaiOpsi[] }) {
           pekan 1). Jadwal halaman publik dihitung dari pola ini.
         </p>
 
+        <div className="mb-4 rounded-lg bg-brand-surface p-3 text-xs text-gray-700">
+          <p className="mb-1 font-semibold">Pemetaan pekan bulan {formatBulan(bulan)}</p>
+          <ul className="space-y-0.5">
+            {daftarPekan.map((r) => (
+              <li key={r.pekan} className={r.pekan === peekAktif ? 'font-semibold text-brand-primary' : ''}>
+                Pekan {r.pekan}: {labelRentangPekan(r.pekan, bulan, true)}
+                {r.pekan === peekAktif ? ' (minggu berjalan)' : ''}
+              </li>
+            ))}
+          </ul>
+        </div>
+
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <label className="block text-sm text-gray-700">
             <span className="mb-1 block text-xs font-semibold uppercase">Pekan</span>
@@ -194,7 +218,8 @@ export function PolaJadwalPanel({ pegawai }: { pegawai: PegawaiOpsi[] }) {
             >
               {PEKAN.map((p) => (
                 <option key={p} value={p}>
-                  Pekan {p}
+                  Pekan {p} ({labelRentangPekan(p, bulan, false, true)})
+                  {p === peekAktif ? ' - minggu berjalan' : ''}
                 </option>
               ))}
             </select>
@@ -325,7 +350,7 @@ export function PolaJadwalPanel({ pegawai }: { pegawai: PegawaiOpsi[] }) {
               onClick={() =>
                 setForm({
                   id: 0,
-                  pekan: 1,
+                  pekan: peekAktif ?? 1,
                   hari: 5,
                   jamMulai: '07:30',
                   jamSelesai: '08:45',
@@ -364,8 +389,21 @@ export function PolaJadwalPanel({ pegawai }: { pegawai: PegawaiOpsi[] }) {
             </thead>
             <tbody>
               {pola.map((p) => (
-                <tr key={p.id} className="border-b border-gray-100">
-                  <td className="px-3 py-2">Pekan {p.pekan}</td>
+                <tr
+                  key={p.id}
+                  className={`border-b border-gray-100 ${p.pekan === peekAktif ? 'bg-brand-surface/50' : ''}`}
+                >
+                  <td className="px-3 py-2">
+                    <span className="font-medium">Pekan {p.pekan}</span>
+                    <span className="block text-xs text-gray-500">
+                      {labelRentangPekan(p.pekan, bulan)}
+                    </span>
+                    {p.pekan === peekAktif && (
+                      <span className="mt-1 inline-block rounded-full bg-brand-surface px-2 py-0.5 text-xs font-medium text-brand-primary">
+                        minggu berjalan
+                      </span>
+                    )}
+                  </td>
                   <td className="px-3 py-2">{NAMA_HARI[p.hari]}</td>
                   <td className="px-3 py-2">
                     {p.jamMulai}-{p.jamSelesai}

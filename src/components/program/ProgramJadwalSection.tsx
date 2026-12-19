@@ -92,6 +92,13 @@ export async function ProgramJadwalSection({ slug }: { slug: 'hki' }) {
 
   const barisPekanBerjalan = baris.filter((b) => b.pekan === pekanBerjalan)
 
+  const rentangPerPekan = new Map<number, string[]>()
+  for (const m of hitungMingguBulan(bulan)) {
+    const daftar = rentangPerPekan.get(m.pekan) ?? []
+    daftar.push(`${tanggalPanjang(m.mulai)} - ${tanggalPanjang(m.selesai)}`)
+    rentangPerPekan.set(m.pekan, daftar)
+  }
+
   const perHari = susunHariJadwal({
     urutanHari: URUTAN_HARI,
     baris: barisPekanBerjalan,
@@ -123,10 +130,17 @@ export async function ProgramJadwalSection({ slug }: { slug: 'hki' }) {
 
         {perHari.length > 0 && (
           <div className="space-y-4">
-            {perHari.map(({ hari, libur, sesi }) => (
+            {perHari.map(({ hari, tanggal, libur, sesi }) => (
               <div key={hari} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                 <div className="mb-3 flex flex-wrap items-center gap-2">
-                  <h3 className="font-bold text-brand-primary">{NAMA_HARI[hari]}</h3>
+                  <h3 className="font-bold text-brand-primary">
+                    {NAMA_HARI[hari]}
+                    {tanggal && (
+                      <span className="ml-2 text-sm font-normal text-slate-500">
+                        {tanggalPanjang(tanggal)}
+                      </span>
+                    )}
+                  </h3>
                   {libur && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-800">
                       <CalendarOff className="h-3.5 w-3.5" />
@@ -200,7 +214,12 @@ export async function ProgramJadwalSection({ slug }: { slug: 'hki' }) {
                 <tbody>
                   {baris.map((s) => (
                     <tr key={s.id} className="border-b border-gray-100">
-                      <td className="px-3 py-2">Pekan {s.pekan}</td>
+                      <td className="px-3 py-2">
+                        Pekan {s.pekan}
+                        <span className="block text-xs text-gray-500">
+                          {(rentangPerPekan.get(s.pekan) ?? ['-']).join(' dan ')}
+                        </span>
+                      </td>
                       <td className="px-3 py-2">{NAMA_HARI[s.hari]}</td>
                       <td className="px-3 py-2">
                         {`${s.jamMulai} - ${s.jamSelesai}`}

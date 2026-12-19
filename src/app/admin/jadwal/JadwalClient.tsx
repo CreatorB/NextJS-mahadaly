@@ -551,7 +551,8 @@ export function JadwalClient({
         <div>
           <h1 className="text-xl font-bold text-brand-primary">Jadwal & Slot Waktu</h1>
           <p className="text-sm text-gray-600">
-            Slot jam, jadwal per pekan, sesi Kelas Zoom Jumat, dan export rekap bulanan.
+            Slot jam, jadwal kerja per pekan, pola jadwal perkuliahan yang tampil di halaman
+            publik, sesi Kelas Zoom Jumat, dan export rekap bulanan.
           </p>
         </div>
         <div className="flex flex-wrap items-end gap-2">
@@ -581,7 +582,7 @@ export function JadwalClient({
           [
             ['slot', 'Slot Waktu', Clock],
             ['pekan', 'Jadwal Pekan', CalendarDays],
-            ['materi', 'Pola Jadwal', CalendarRange],
+            ['materi', 'Pola Perkuliahan', CalendarRange],
             ['zoom', 'Kelas Zoom Jumat', Video],
             ['kelas', 'Sesi Kelas', CalendarClock],
             ['kelompok', 'Kelompok Pegawai', Users],

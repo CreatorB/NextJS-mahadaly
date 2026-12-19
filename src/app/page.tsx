@@ -67,10 +67,18 @@ export default async function Home() {
           "Ma'had Aly Al-Imam Asy-Syathiby — pusat kajian ilmu syar'i & bahasa Arab di Cileungsi, Bogor.",
         address: {
           '@type': 'PostalAddress',
+          streetAddress: 'Kp. Tengah RT 001 RW 005 (Komplek Mahad Imam Syathiby)',
           addressLocality: 'Cileungsi',
-          addressRegion: 'Bogor',
+          addressRegion: 'Jawa Barat',
+          postalCode: '16820',
           addressCountry: 'ID',
         },
+        geo: {
+          '@type': 'GeoCoordinates',
+          latitude: -6.3951467,
+          longitude: 106.9622492,
+        },
+        telephone: '+62-811-1516-756',
         contactPoint: {
           '@type': 'ContactPoint',
           telephone: '+62-811-1516-756',
@@ -79,7 +87,6 @@ export default async function Home() {
         },
         sameAs: [
           'https://www.instagram.com/mahadalysyathiby',
-          'https://github.com/CreatorB/NextJS-mahadaly',
         ],
       },
       {

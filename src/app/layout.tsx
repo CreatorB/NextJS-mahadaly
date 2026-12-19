@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(APP_URL),
   title: {
     default: "Ma'had Aly Al-Imam Asy-Syathiby",
-    template: "%s — Ma'had Aly Asy-Syathiby",
+    template: "%s | Ma'had Aly Al-Imam Asy-Syathiby",
   },
   description:
     "Ma'had Aly Al-Imam Asy-Syathiby — pusat kajian ilmu syar'i & bahasa Arab di Cileungsi, Bogor. Program Hukum Keluarga Islam (HKI) S1 berijazah 4 tahun dan KIAS (Kursus Ilmu Bahasa Arab & Syar'i) untuk ikhwan & akhwat.",
@@ -38,7 +38,6 @@ export const metadata: Metadata = {
   creator: 'Yayasan Cahaya Sunnah',
   publisher: 'Yayasan Cahaya Sunnah',
   alternates: {
-    canonical: '/',
     types: { 'application/rss+xml': '/berita/feed.xml' },
   },
   openGraph: {

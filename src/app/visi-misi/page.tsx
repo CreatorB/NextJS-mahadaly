@@ -4,6 +4,7 @@ import { ArrowLeft, Target, Eye } from 'lucide-react'
 import { Navbar } from '@/components/layout/Navbar'
 import { Footer } from '@/components/layout/Footer'
 import { getProfil, sanitizeProfilKonten } from '@/lib/profil'
+import { APP_BASE_URL, buildBreadcrumbJsonLd } from '@/lib/berita-seo'
 
 export const dynamic = 'force-dynamic'
 
@@ -11,13 +12,14 @@ const DESCRIPTION =
   "Visi dan Misi Ma'had Aly Al-Imam Asy-Syathiby Cileungsi Bogor: melahirkan generasi ulama rabbani yang profesional, sarjana hukum yang mutqin, kokoh dalam manhaj, serta adaptif terhadap dinamika keberagamaan."
 
 export const metadata: Metadata = {
-  title: 'Visi & Misi — Ma\'had Aly Asy-Syathiby',
+  title: 'Visi & Misi',
   description: DESCRIPTION,
   alternates: { canonical: '/visi-misi' },
   openGraph: {
-    title: 'Visi & Misi — Ma\'had Aly Al-Imam Asy-Syathiby',
+    title: 'Visi & Misi',
     description: DESCRIPTION,
     url: '/visi-misi',
+    siteName: "Ma'had Aly Al-Imam Asy-Syathiby",
     type: 'website',
     locale: 'id_ID',
     images: [
@@ -41,6 +43,11 @@ export default async function VisiMisiPage() {
   const profil = await getProfil()
   const visi = sanitizeProfilKonten(profil.visi ?? '')
   const misi = sanitizeProfilKonten(profil.misi ?? '')
+
+  const jsonLd = buildBreadcrumbJsonLd([
+    { name: 'Beranda', url: `${APP_BASE_URL}/` },
+    { name: 'Visi & Misi', url: `${APP_BASE_URL}/visi-misi` },
+  ])
 
   return (
     <>
@@ -101,6 +108,9 @@ export default async function VisiMisiPage() {
           </div>
         </section>
       </main>
+
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+
       <Footer />
     </>
   )

@@ -17,12 +17,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date()
 
   const statis: MetadataRoute.Sitemap = [
-    { url: `${BASE_URL}/`, lastModified: now, changeFrequency: 'weekly', priority: 1 },
-    { url: `${BASE_URL}/psb`, lastModified: now, changeFrequency: 'daily', priority: 0.9 },
-    { url: `${BASE_URL}/profil`, lastModified: now, changeFrequency: 'monthly', priority: 0.7 },
-    { url: `${BASE_URL}/visi-misi`, lastModified: now, changeFrequency: 'monthly', priority: 0.7 },
-    { url: `${BASE_URL}/berita`, lastModified: now, changeFrequency: 'daily', priority: 0.8 },
-    { url: `${BASE_URL}/events`, lastModified: now, changeFrequency: 'weekly', priority: 0.8 },
+    { url: `${BASE_URL}/`, changeFrequency: 'weekly', priority: 1 },
+    { url: `${BASE_URL}/psb`, changeFrequency: 'daily', priority: 0.9 },
+    { url: `${BASE_URL}/profil`, changeFrequency: 'monthly', priority: 0.7 },
+    { url: `${BASE_URL}/visi-misi`, changeFrequency: 'monthly', priority: 0.7 },
+    { url: `${BASE_URL}/berita`, changeFrequency: 'daily', priority: 0.8 },
+    { url: `${BASE_URL}/events`, changeFrequency: 'weekly', priority: 0.8 },
     // CATATAN: /kias tidak ikut karena sudah 308-redirect ke /program/kias.
     // URL hasil redirect tidak boleh masuk sitemap (menyebar sinyal redirect).
   ]
@@ -32,7 +32,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const slugs = await getCatalogSlugs()
     programUrls = slugs.map((slug) => ({
       url: `${BASE_URL}/program/${slug}`,
-      lastModified: now,
       changeFrequency: 'weekly',
       priority: 0.9,
     }))
@@ -131,5 +130,31 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // database belum siap
   }
 
-  return [...statis, ...programUrls, ...beritaUrls, ...arsipKategoriUrls, ...arsipTagUrls, ...eventUrls, ...infoUrls]
+  let kiasJenisUrls: MetadataRoute.Sitemap = []
+  try {
+    const jenisList = await prisma.kiasJenisProgram.findMany({
+      where: { programs: { some: { statusPsb: 'Buka' } } },
+      select: { slug: true, updatedAt: true },
+      orderBy: [{ urutan: 'asc' }, { id: 'asc' }],
+    })
+    kiasJenisUrls = jenisList.map((j) => ({
+      url: `${BASE_URL}/kias/${j.slug}`,
+      lastModified: j.updatedAt,
+      changeFrequency: 'monthly',
+      priority: 0.7,
+    }))
+  } catch {
+    // database belum siap
+  }
+
+  return [
+    ...statis,
+    ...programUrls,
+    ...beritaUrls,
+    ...arsipKategoriUrls,
+    ...arsipTagUrls,
+    ...eventUrls,
+    ...infoUrls,
+    ...kiasJenisUrls,
+  ]
 }

@@ -32,9 +32,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description,
     alternates: { canonical: `/program/kias/${halaman.slug}` },
     openGraph: {
-      title: `${halaman.judul} | KIAS — Asy-Syathiby`,
+      title: `${halaman.judul} | KIAS`,
       description,
       url: `/program/kias/${halaman.slug}`,
+      siteName: "Ma'had Aly Al-Imam Asy-Syathiby",
       type: 'article',
       locale: 'id_ID',
       images: [

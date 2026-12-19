@@ -3,6 +3,7 @@ import { Navbar } from '@/components/layout/Navbar'
 import { Footer } from '@/components/layout/Footer'
 import { KiasProgramDetail } from '@/components/program/KiasProgramDetail'
 import { getCatalogProgram } from '@/lib/program-catalog'
+import { APP_BASE_URL, buildBreadcrumbJsonLd } from '@/lib/berita-seo'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,13 +19,14 @@ const DESKRIPSI =
 export async function generateMetadata(): Promise<Metadata> {
   const program = await getCatalogProgram('kias')
   return {
-    title: program?.nama ?? 'KIAS — Asy-Syathiby',
+    title: program?.nama ?? 'KIAS',
     description: DESKRIPSI,
     alternates: { canonical: '/program/kias' },
     openGraph: {
-      title: program?.nama ?? 'KIAS — Asy-Syathiby',
+      title: program?.nama ?? 'KIAS',
       description: DESKRIPSI,
       url: '/program/kias',
+      siteName: "Ma'had Aly Al-Imam Asy-Syathiby",
       type: 'website',
       locale: 'id_ID',
       images: [
@@ -38,7 +40,7 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     twitter: {
       card: 'summary_large_image',
-      title: program?.nama ?? 'KIAS — Asy-Syathiby',
+      title: program?.nama ?? 'KIAS',
       description: DESKRIPSI,
       images: ['/images/mahadalysyathiby-logo-landscape-name-color-trim.png'],
     },
@@ -46,12 +48,20 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ProgramKiasPage() {
+  const jsonLd = buildBreadcrumbJsonLd([
+    { name: 'Beranda', url: `${APP_BASE_URL}/` },
+    { name: 'KIAS', url: `${APP_BASE_URL}/program/kias` },
+  ])
+
   return (
     <>
       <Navbar />
       <main>
         <KiasProgramDetail />
       </main>
+
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+
       <Footer />
     </>
   )

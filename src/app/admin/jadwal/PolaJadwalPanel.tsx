@@ -19,6 +19,12 @@ interface PegawaiOpsi {
   jabatan: string | null
 }
 
+interface KelasOpsi {
+  id: number
+  kode: string
+  nama: string
+}
+
 interface Pola {
   id: number
   pekan: number
@@ -60,7 +66,13 @@ async function ambilPola(): Promise<Pola[]> {
  * Satu baris = satu sesi (hari + jam + materi + pengajar). Pola berlaku
  * berulang tiap bulan, jadi admin cukup isi sekali untuk tiap pekan.
  */
-export function PolaJadwalPanel({ pegawai }: { pegawai: PegawaiOpsi[] }) {
+export function PolaJadwalPanel({
+  pegawai,
+  kelasOpsi,
+}: {
+  pegawai: PegawaiOpsi[]
+  kelasOpsi: KelasOpsi[]
+}) {
   const [pola, setPola] = useState<Pola[]>([])
   const [memuat, setMemuat] = useState(true)
   const [menyimpan, setMenyimpan] = useState(false)
@@ -298,12 +310,22 @@ export function PolaJadwalPanel({ pegawai }: { pegawai: PegawaiOpsi[] }) {
 
           <label className="block text-sm text-gray-700">
             <span className="mb-1 block text-xs font-semibold uppercase">Kelas</span>
-            <input
+            <select
               value={form.kelas}
               onChange={(e) => setForm((f) => ({ ...f, kelas: e.target.value }))}
               className={INPUT}
-              placeholder="HKI"
-            />
+            >
+              <option value="">Umum - semua kelas</option>
+              {form.kelas &&
+                !kelasOpsi.some((k) => k.kode === form.kelas) && (
+                  <option value={form.kelas}>{form.kelas}</option>
+                )}
+              {kelasOpsi.map((k) => (
+                <option key={k.id} value={k.kode}>
+                  {k.kode} - {k.nama}
+                </option>
+              ))}
+            </select>
           </label>
 
           <label className="block text-sm text-gray-700">

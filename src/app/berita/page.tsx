@@ -12,13 +12,13 @@ import { APP_BASE_URL } from '@/lib/berita-seo'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = {
-  title: 'Berita — Asy-Syathiby',
+  title: 'Berita & Kajian',
   description:
     'Kabar & kajian terbaru Ma\'had Aly Al-Imam Asy-Syathiby: jadwal kajian, info program HKI & KIAS, serta catatan dari mahadaly.',
   alternates: { canonical: `${APP_BASE_URL}/berita` },
   openGraph: {
     type: 'website',
-    title: 'Berita — Ma\'had Aly Asy-Syathiby',
+    title: 'Berita & Kajian',
     description: 'Kabar & kajian terbaru Ma\'had Aly Al-Imam Asy-Syathiby.',
     url: `${APP_BASE_URL}/berita`,
     siteName: "Ma'had Aly Al-Imam Asy-Syathiby",

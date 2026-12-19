@@ -6,6 +6,7 @@ import { Navbar } from '@/components/layout/Navbar'
 import { Footer } from '@/components/layout/Footer'
 import prisma from '@/lib/prisma'
 import { getActiveKiasInfo, isKiasPsbOpen, KIAS_DAFTAR_URL, KIAS_JENIS_DAFTAR, splitLines } from '@/lib/kias'
+import { APP_BASE_URL, buildBreadcrumbJsonLd } from '@/lib/berita-seo'
 
 export const dynamic = 'force-dynamic'
 
@@ -28,7 +29,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     include: { programs: { select: { statusPsb: true } } },
   })
   if (!jenis || !jenis.programs.some((p) => p.statusPsb === 'Buka')) return { title: 'Program tidak ditemukan' }
-  return { title: `KIAS ${jenis.namaJenis} | Asy-Syathiby`, description: jenis.tagline ?? undefined }
+  return {
+    title: `KIAS ${jenis.namaJenis}`,
+    description: jenis.tagline ?? undefined,
+    alternates: { canonical: `/kias/${slug}` },
+    openGraph: {
+      title: `KIAS ${jenis.namaJenis}`,
+      description: jenis.tagline ?? undefined,
+      url: `/kias/${slug}`,
+      siteName: "Ma'had Aly Al-Imam Asy-Syathiby",
+      type: 'website',
+      locale: 'id_ID',
+    },
+  }
 }
 
 export default async function KiasJenisPage({ params }: Props) {
@@ -44,6 +57,13 @@ export default async function KiasJenisPage({ params }: Props) {
     const kelas = k.kelas ?? 1
     kitabPerKelas.set(kelas, [...(kitabPerKelas.get(kelas) ?? []), k])
   }
+
+  const canonical = `${APP_BASE_URL}/kias/${slug}`
+  const jsonLd = buildBreadcrumbJsonLd([
+    { name: 'Beranda', url: `${APP_BASE_URL}/` },
+    { name: 'KIAS', url: `${APP_BASE_URL}/program/kias` },
+    { name: jenis.namaJenis, url: canonical },
+  ])
 
   return (
     <>
@@ -134,6 +154,9 @@ export default async function KiasJenisPage({ params }: Props) {
           </div>
         </section>
       </main>
+
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+
       <Footer />
     </>
   )

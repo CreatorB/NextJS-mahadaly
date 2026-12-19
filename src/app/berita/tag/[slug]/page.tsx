@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const tag = await getTag((await params).slug)
   if (!tag) return { title: 'Tag tidak ditemukan' }
 
-  const title = tag.seoTitle?.trim() || `${tag.nama} — Berita Ma'had Aly`
+  const title = tag.seoTitle?.trim() || tag.nama
   const description =
     tag.seoDescription?.trim() ||
     tag.deskripsi?.trim() ||

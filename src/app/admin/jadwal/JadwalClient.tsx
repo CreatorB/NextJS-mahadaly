@@ -864,7 +864,7 @@ export function JadwalClient({
         </div>
       )}
 
-      {tab === 'materi' && <PolaJadwalPanel pegawai={daftarPegawai} />}
+      {tab === 'materi' && <PolaJadwalPanel pegawai={daftarPegawai} kelasOpsi={kelasOpsi} />}
 
       {tab === 'kelompok' && (
         <div className={KARTU}>

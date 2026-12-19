@@ -500,35 +500,6 @@ export function AbsenClient({
                 ? 'Tombol oranye untuk absen pulang. Setelah absen pulang, absen hari ini selesai.'
                 : 'Tombol hijau untuk absen masuk. Setelah absen masuk, tombol berubah oranye untuk absen pulang.'}
             </p>
-            {konfirmasi && (
-              <div className="w-full rounded-xl border-2 border-brand-primary/30 bg-white p-4">
-                <p className="font-semibold text-gray-900">Konfirmasi {labelTombol}</p>
-                <p className="mt-1 text-sm text-gray-600">
-                  Jam {konfirmasi.jam} WIB, metode {konfirmasi.metode === 'gps' ? 'GPS' : konfirmasi.metode === 'wifi' ? 'Wi-Fi Ma\'had' : 'Daring (Online)'}. Absen yang sudah terkirim tidak bisa dibatalkan.
-                </p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setKonfirmasi(null)
-                      void handleAbsen()
-                    }}
-                    disabled={loading}
-                    className={`inline-flex items-center gap-2 rounded-lg px-5 py-3 text-sm font-semibold transition disabled:opacity-60 ${warnaTombol}`}
-                  >
-                    {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                    Ya, {labelTombol}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setKonfirmasi(null)}
-                    className="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-5 py-3 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
-                  >
-                    Batal
-                  </button>
-                </div>
-              </div>
-            )}
           </div>
 
           <p className="flex items-start gap-2 rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs text-amber-800">
@@ -752,6 +723,60 @@ export function AbsenClient({
           </div>
         )}
       </div>
+
+      {konfirmasi && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Konfirmasi ${labelTombol}`}
+        >
+          <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl">
+            <div className="flex items-start gap-3">
+              <span
+                className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
+                  sudahMasuk ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'
+                }`}
+              >
+                {sudahMasuk ? <LogOut className="h-5 w-5" /> : <LogIn className="h-5 w-5" />}
+              </span>
+              <div>
+                <p className="text-base font-semibold text-gray-900">Konfirmasi {labelTombol}</p>
+                <p className="mt-1 text-sm text-gray-600">
+                  Jam {konfirmasi.jam} WIB, metode{' '}
+                  {konfirmasi.metode === 'gps'
+                    ? 'GPS'
+                    : konfirmasi.metode === 'wifi'
+                      ? 'Wi-Fi Ma\'had'
+                      : 'Daring (Online)'}
+                  . Absen yang sudah terkirim tidak bisa dibatalkan.
+                </p>
+              </div>
+            </div>
+            <div className="mt-5 flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setKonfirmasi(null)
+                  void handleAbsen()
+                }}
+                disabled={loading}
+                className={`inline-flex w-full items-center justify-center gap-2 rounded-lg px-5 py-3 text-sm font-semibold transition disabled:opacity-60 ${warnaTombol}`}
+              >
+                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                Ya, {labelTombol}
+              </button>
+              <button
+                type="button"
+                onClick={() => setKonfirmasi(null)}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-gray-300 px-5 py-3 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
+              >
+                Batal
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

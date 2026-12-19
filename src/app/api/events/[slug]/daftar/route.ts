@@ -3,6 +3,15 @@ import { z } from 'zod'
 import bcrypt from 'bcryptjs'
 import prisma from '@/lib/prisma'
 import { ok, fail } from '@/types/api'
+import {
+  PESAN_AKUN_TERDAFTAR,
+  PESAN_PASSWORD_SALAH,
+  PESAN_PERCOBAAN_BANYAK,
+  bolehCobaPassword,
+  bersihkanPasswordGagal,
+  catatPasswordGagal,
+  tentukanAkunDaftar,
+} from '@/lib/daftar-event'
 import { signToken, verifyTokenFromRequest } from '@/lib/auth'
 import { eventQuota, isEventRegistrationOpen, isInternalLinkAvailable, saveEventFile } from '@/lib/events'
 
@@ -25,7 +34,8 @@ const schema = z.object({
 
 /**
  * Daftar event. Tanpa login: buat akun peserta (role 4) dengan password dari formulir lalu login otomatis.
- * Email yang sudah punya akun WAJIB login dulu (KIAS lama mengganti password akun yang ada — celah ambil-alih akun).
+ * Email yang sudah punya akun: password yang diisi dicek, kalau benar langsung login + daftar event
+ * sekaligus (belum tentu peserta ingat passwordnya, jadi jangan memaksa login terpisah).
  * Bila `token` diisi: jalur link internal (kuota link sendiri; event berstatus internal hanya bisa lewat sini).
  */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
@@ -68,27 +78,51 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
   if (session) {
     userId = session.userId
   } else {
-    if (await prisma.user.findUnique({ where: { email: d.email }, select: { id: true } })) {
+    const akunExisting = await prisma.user.findUnique({
+      where: { email: d.email },
+      select: { id: true, password: true, isActive: true, roleId: true, nama: true },
+    })
+    if (akunExisting && !bolehCobaPassword(d.email)) {
+      return NextResponse.json(fail(PESAN_PERCOBAAN_BANYAK), { status: 429 })
+    }
+    const hasil = await tentukanAkunDaftar(akunExisting, d.password, (plain, hash) =>
+      bcrypt.compare(plain, hash),
+    )
+    if (hasil.status === 'password-kosong') {
       return NextResponse.json(
-        fail('Data tidak valid', {
-          email: [
-            'Email sudah terdaftar. Silakan login terlebih dahulu, lalu daftar event. Lupa password? Ajukan reset di /lupa-password.',
-          ],
-        }),
+        fail('Data tidak valid', { email: [PESAN_AKUN_TERDAFTAR] }),
         { status: 422 },
       )
     }
-    if (!d.password || d.password.length < 6) {
-      return NextResponse.json(fail('Data tidak valid', { password: ['Password minimal 6 karakter'] }), { status: 422 })
+    if (hasil.status === 'password-salah') {
+      catatPasswordGagal(d.email)
+      return NextResponse.json(
+        fail('Data tidak valid', { password: [PESAN_PASSWORD_SALAH] }),
+        { status: 422 },
+      )
     }
-    if (d.password !== d.passwordConfirm) {
-      return NextResponse.json(fail('Data tidak valid', { passwordConfirm: ['Konfirmasi password tidak sama'] }), { status: 422 })
+    if (hasil.status === 'login') {
+      bersihkanPasswordGagal(d.email)
+      userId = hasil.akun.id
+      newSession = await signToken({
+        userId: hasil.akun.id,
+        roleId: hasil.akun.roleId,
+        email: d.email,
+        nama: hasil.akun.nama,
+      })
+    } else {
+      if (!d.password || d.password.length < 6) {
+        return NextResponse.json(fail('Data tidak valid', { password: ['Password minimal 6 karakter'] }), { status: 422 })
+      }
+      if (d.password !== d.passwordConfirm) {
+        return NextResponse.json(fail('Data tidak valid', { passwordConfirm: ['Konfirmasi password tidak sama'] }), { status: 422 })
+      }
+      const user = await prisma.user.create({
+        data: { nama: d.name, email: d.email, password: await bcrypt.hash(d.password, 10), roleId: 4, isActive: true },
+      })
+      userId = user.id
+      newSession = await signToken({ userId: user.id, roleId: 4, email: user.email, nama: user.nama })
     }
-    const user = await prisma.user.create({
-      data: { nama: d.name, email: d.email, password: await bcrypt.hash(d.password, 10), roleId: 4, isActive: true },
-    })
-    userId = user.id
-    newSession = await signToken({ userId: user.id, roleId: 4, email: user.email, nama: user.nama })
   }
 
   const existing = await prisma.eventRegistration.findUnique({ where: { eventId_userId: { eventId: event.id, userId } } })

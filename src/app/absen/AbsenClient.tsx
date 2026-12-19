@@ -132,8 +132,8 @@ export function AbsenClient({
     return 'Absen Hari Ini Selesai'
   }, [sudahMasuk, sudahPulang])
   const warnaTombol = !sudahMasuk
-    ? 'bg-emerald-600 hover:bg-emerald-700'
-    : 'bg-amber-500 hover:bg-amber-600'
+    ? 'bg-emerald-600 text-emerald-950 hover:bg-emerald-500'
+    : 'bg-amber-500 text-amber-950 hover:bg-amber-400'
 
   const ambilGps = (): Promise<{ lat: number; lon: number }> =>
     new Promise((resolve, reject) => {
@@ -478,7 +478,7 @@ export function AbsenClient({
             <button
               onClick={handleAbsen}
               disabled={loading}
-              className={`inline-flex items-center gap-2 rounded-lg px-6 py-3 text-sm font-semibold text-white transition disabled:opacity-60 ${warnaTombol}`}
+              className={`inline-flex items-center gap-2 rounded-lg px-6 py-3 text-sm font-semibold transition disabled:opacity-60 ${warnaTombol}`}
             >
               {loading ? (
                 <Loader2 className="h-4 w-4 animate-spin" />

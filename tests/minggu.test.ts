@@ -37,6 +37,7 @@ test('rentangPekan Des 2026 memuat dua kemunculan untuk pekan 1', () => {
 test('labelRentangPekan menyebut rentang tanggal yang bisa dibaca admin', () => {
   assert.equal(labelRentangPekan(3, '2026-12'), '14-20 Des')
   assert.equal(labelRentangPekan(1, '2026-12'), '30 Nov - 6 Des (lagi 28 Des - 3 Jan)')
+  assert.equal(labelRentangPekan(1, '2026-12', false, true), '30 Nov - 6 Des')
   assert.equal(labelRentangPekan(3, '2026-12', true), '14-20 Des 2026')
 })
 

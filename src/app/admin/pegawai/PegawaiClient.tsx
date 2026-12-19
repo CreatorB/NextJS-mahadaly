@@ -66,13 +66,14 @@ const KOSONG = {
   absenDaring: false,
 }
 
-function labelSumberJam(
-  sumber: BarisPegawai['jamEfektif']['sumber'],
-  namaShift: string | null,
-): string {
-  if (sumber === 'manual') return 'jam manual pegawai'
-  if (sumber === 'shift') return `shift ${namaShift ?? ''}`.trim()
-  if (sumber === 'jadwal') return `jadwal ${namaShift ?? ''}`.trim()
+function labelSumberJam(p: BarisPegawai): string {
+  const jamMasukManual = Boolean(p.jamMasuk)
+  const jamPulangManual = Boolean(p.jamPulang)
+  if (jamMasukManual && jamPulangManual) return 'jam manual pegawai'
+  if (jamMasukManual || jamPulangManual) return 'jam manual sebagian'
+  if (p.jamEfektif.sumber === 'manual') return 'hanya toleransi manual'
+  if (p.jamEfektif.sumber === 'shift') return `shift ${p.jamEfektif.namaShift ?? ''}`.trim()
+  if (p.jamEfektif.sumber === 'jadwal') return `jadwal ${p.jamEfektif.namaShift ?? ''}`.trim()
   return 'mengikuti jam global'
 }
 
@@ -447,7 +448,7 @@ export function PegawaiClient({ data }: { data: BarisPegawai[] }) {
                 </td>
                 <td className="px-3 py-2 text-gray-600">{p.noHp ?? '-'}</td>
                 <td className="max-w-[9rem] truncate px-3 py-2 text-gray-600 md:max-w-none">
-                  {p.email ?? '-'}
+                  <span title={p.email ?? undefined}>{p.email ?? '-'}</span>
                 </td>
                 <td className="px-3 py-2 text-gray-600">
                   <span className="inline-flex items-center gap-1 whitespace-nowrap">
@@ -455,7 +456,7 @@ export function PegawaiClient({ data }: { data: BarisPegawai[] }) {
                     {p.jamEfektif.jamMasuk.slice(0, 5)} - {p.jamEfektif.jamPulang.slice(0, 5)}
                   </span>
                   <span className="block text-xs text-gray-500">
-                    {labelSumberJam(p.jamEfektif.sumber, p.jamEfektif.namaShift)}
+                    {labelSumberJam(p)}
                   </span>
                 </td>
                 <td className="px-3 py-2 text-gray-600">

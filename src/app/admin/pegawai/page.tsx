@@ -10,7 +10,7 @@ export default async function AdminPegawaiPage() {
   const hariIni = tanggalHariIniWib()
   const sejak30Hari = new Date(hariIni.getTime() - 30 * 86400000)
   const pengaturan = await ambilPengaturanAbsensi()
-  const konteks = await muatKonteksJadwal(pengaturan)
+  const konteks = await muatKonteksJadwal(pengaturan, { dari: hariIni, sampai: hariIni })
 
   const pegawai = await prisma.pegawai.findMany({
     orderBy: [{ kode: 'asc' }, { nama: 'asc' }],

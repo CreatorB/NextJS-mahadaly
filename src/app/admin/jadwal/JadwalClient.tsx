@@ -4,7 +4,13 @@ import { toast } from 'sonner'
 import { CalendarClock, CalendarDays, CalendarOff, CalendarRange, Clock, FileDown, Plus, Save, Trash2, Users, Video } from 'lucide-react'
 import { NAMA_HARI } from '@/lib/hari'
 import { LABEL_LIBUR_SESI } from '@/lib/libur'
-import { formatBulan, labelRentangPekan, peekBerjalan, rentangPekan } from '@/lib/minggu'
+import {
+  bulanDariTanggal,
+  formatBulan,
+  labelRentangPekan,
+  peekBerjalan,
+  rentangPekan,
+} from '@/lib/minggu'
 import { tanggalHariIniWib, tanggalStringWib } from '@/lib/wib'
 import { ExportLink } from '@/components/admin/ExportButtons'
 import { PolaJadwalPanel } from '@/app/admin/jadwal/PolaJadwalPanel'
@@ -107,7 +113,11 @@ export function JadwalClient({
   const [loading, setLoading] = useState(false)
   const [bulan, setBulan] = useState(tanggalStringWib().slice(0, 7))
   const setLibur = useMemo(() => new Set(liburTanggal), [liburTanggal])
-  const peekAktif = useMemo(() => peekBerjalan(tanggalHariIniWib()), [])
+  const peekAktif = useMemo(() => {
+    const hariIni = tanggalHariIniWib()
+    if (bulan !== bulanDariTanggal(hariIni)) return null
+    return peekBerjalan(hariIni)
+  }, [bulan])
   const daftarPekan = useMemo(() => rentangPekan(bulan), [bulan])
 
   const [formSlot, setFormSlot] = useState({

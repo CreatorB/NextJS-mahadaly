@@ -218,7 +218,7 @@ export function PolaJadwalPanel({ pegawai }: { pegawai: PegawaiOpsi[] }) {
             >
               {PEKAN.map((p) => (
                 <option key={p} value={p}>
-                  Pekan {p} ({labelRentangPekan(p, bulan)})
+                  Pekan {p} ({labelRentangPekan(p, bulan, false, true)})
                   {p === peekAktif ? ' - minggu berjalan' : ''}
                 </option>
               ))}

@@ -92,14 +92,11 @@ export async function ProgramJadwalSection({ slug }: { slug: 'hki' }) {
 
   const barisPekanBerjalan = baris.filter((b) => b.pekan === pekanBerjalan)
 
-  const rentangPerPekan = new Map<number, string>()
+  const rentangPerPekan = new Map<number, string[]>()
   for (const m of hitungMingguBulan(bulan)) {
-    if (!rentangPerPekan.has(m.pekan)) {
-      rentangPerPekan.set(
-        m.pekan,
-        `${tanggalPanjang(m.mulai)} - ${tanggalPanjang(m.selesai)}`,
-      )
-    }
+    const daftar = rentangPerPekan.get(m.pekan) ?? []
+    daftar.push(`${tanggalPanjang(m.mulai)} - ${tanggalPanjang(m.selesai)}`)
+    rentangPerPekan.set(m.pekan, daftar)
   }
 
   const perHari = susunHariJadwal({
@@ -220,7 +217,7 @@ export async function ProgramJadwalSection({ slug }: { slug: 'hki' }) {
                       <td className="px-3 py-2">
                         Pekan {s.pekan}
                         <span className="block text-xs text-gray-500">
-                          {rentangPerPekan.get(s.pekan) ?? '-'}
+                          {(rentangPerPekan.get(s.pekan) ?? ['-']).join(' dan ')}
                         </span>
                       </td>
                       <td className="px-3 py-2">{NAMA_HARI[s.hari]}</td>

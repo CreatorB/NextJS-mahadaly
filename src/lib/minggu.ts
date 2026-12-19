@@ -138,12 +138,17 @@ export function labelRentang(rentang: RentangMinggu, panjang = false): string {
   return `${awal} - ${akhir}`
 }
 
-export function labelRentangPekan(pekan: number, bulan: string, panjang = false): string {
+export function labelRentangPekan(
+  pekan: number,
+  bulan: string,
+  panjang = false,
+  ringkas = false,
+): string {
   const data = rentangPekan(bulan).find((r) => r.pekan === pekan)
   if (!data || data.kemunculan.length === 0) return '-'
   const utama = labelRentang(data.kemunculan[0], panjang)
   const lain = data.kemunculan.slice(1)
-  if (lain.length === 0) return utama
+  if (lain.length === 0 || ringkas) return utama
   return `${utama} (lagi ${lain.map((r) => labelRentang(r, panjang)).join(', ')})`
 }
 

@@ -4,15 +4,17 @@ import {
   PESAN_AKUN_TERDAFTAR,
   PESAN_PASSWORD_SALAH,
   PESAN_PERCOBAAN_BANYAK,
-  bolehCobaPassword,
+  PESAN_PERCOBAAN_BANYAK_IP,
   bersihkanPasswordGagal,
   catatPasswordGagal,
+  statusBatasPercobaan,
   tentukanAkunDaftar,
   type AkunDaftar,
 } from '../src/lib/daftar-event'
 
 const akun = (over: Partial<AkunDaftar> = {}): AkunDaftar => ({
   id: 7,
+  email: 'peserta@uji.id',
   password: 'hash-bismillah',
   isActive: true,
   roleId: 4,
@@ -33,6 +35,7 @@ test('email terdaftar + password benar -> login sekalian', async () => {
   if (hasil.status === 'login') {
     assert.equal(hasil.akun.id, 7)
     assert.equal(hasil.akun.roleId, 4)
+    assert.equal(hasil.akun.email, 'peserta@uji.id')
   }
 })
 
@@ -57,24 +60,34 @@ test('pesan memuat petunjuk reset', () => {
   assert.match(PESAN_PASSWORD_SALAH, /password akun ini salah/i)
   assert.match(PESAN_PASSWORD_SALAH, /WhatsApp/i)
   assert.match(PESAN_PERCOBAAN_BANYAK, /lupa-password/i)
+  assert.match(PESAN_PERCOBAAN_BANYAK_IP, /15 menit/i)
 })
 
 test('percobaan password dibatasi 5 kali per email', () => {
   bersihkanPasswordGagal('batas@uji.id')
   for (let i = 0; i < 5; i++) {
-    assert.equal(bolehCobaPassword('batas@uji.id'), true)
-    catatPasswordGagal('batas@uji.id')
+    assert.equal(statusBatasPercobaan('batas@uji.id', null), null)
+    catatPasswordGagal('batas@uji.id', null)
   }
-  assert.equal(bolehCobaPassword('batas@uji.id'), false)
+  assert.equal(statusBatasPercobaan('batas@uji.id', null), 'email')
   bersihkanPasswordGagal('batas@uji.id')
-  assert.equal(bolehCobaPassword('batas@uji.id'), true)
+  assert.equal(statusBatasPercobaan('batas@uji.id', null), null)
 })
 
 test('email lain tidak terpengaruh batas percobaan', () => {
   bersihkanPasswordGagal('satu@uji.id')
   bersihkanPasswordGagal('dua@uji.id')
-  for (let i = 0; i < 5; i++) catatPasswordGagal('satu@uji.id')
-  assert.equal(bolehCobaPassword('satu@uji.id'), false)
-  assert.equal(bolehCobaPassword('dua@uji.id'), true)
+  for (let i = 0; i < 5; i++) catatPasswordGagal('satu@uji.id', null)
+  assert.equal(statusBatasPercobaan('satu@uji.id', null), 'email')
+  assert.equal(statusBatasPercobaan('dua@uji.id', null), null)
   bersihkanPasswordGagal('satu@uji.id')
+})
+
+test('percobaan dari satu IP dibatasi 100 kali', () => {
+  bersihkanPasswordGagal('ip1@uji.id')
+  for (let i = 0; i < 100; i++) {
+    catatPasswordGagal(`bulk${i}@uji.id`, '10.0.0.1')
+  }
+  assert.equal(statusBatasPercobaan('baru@uji.id', '10.0.0.1'), 'ip')
+  assert.equal(statusBatasPercobaan('baru@uji.id', '10.0.0.2'), null)
 })

@@ -29,7 +29,6 @@ export function EventRegisterForm({ slug, token, isPaid, price, loggedIn }: Prop
         e.preventDefault()
         setBusy(true)
         setErrors({})
-        setEmailTaken(false)
         const fd = new FormData(e.currentTarget)
         if (token) fd.set('token', token)
         try {
@@ -71,7 +70,15 @@ export function EventRegisterForm({ slug, token, isPaid, price, loggedIn }: Prop
         {err('name')}
       </div>
       <div>
-        <input name="email" type="email" placeholder="Email *" defaultValue={loggedIn?.email} readOnly={!!loggedIn} className={input} />
+        <input
+          name="email"
+          type="email"
+          placeholder="Email *"
+          defaultValue={loggedIn?.email}
+          readOnly={!!loggedIn}
+          onChange={() => setEmailTaken(false)}
+          className={input}
+        />
         {err('email')}
         {emailTaken && (
           <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">

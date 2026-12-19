@@ -7,12 +7,14 @@ import {
   PESAN_AKUN_TERDAFTAR,
   PESAN_PASSWORD_SALAH,
   PESAN_PERCOBAAN_BANYAK,
-  bolehCobaPassword,
+  PESAN_PERCOBAAN_BANYAK_IP,
   bersihkanPasswordGagal,
   catatPasswordGagal,
+  statusBatasPercobaan,
   tentukanAkunDaftar,
 } from '@/lib/daftar-event'
 import { signToken, verifyTokenFromRequest } from '@/lib/auth'
+import { ipDariRequest } from '@/lib/ip'
 import { eventQuota, isEventRegistrationOpen, isInternalLinkAvailable, saveEventFile } from '@/lib/events'
 
 export const dynamic = 'force-dynamic'
@@ -78,24 +80,28 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
   if (session) {
     userId = session.userId
   } else {
+    const ip = ipDariRequest(req)
     const akunExisting = await prisma.user.findUnique({
       where: { email: d.email },
-      select: { id: true, password: true, isActive: true, roleId: true, nama: true },
+      select: { id: true, email: true, password: true, isActive: true, roleId: true, nama: true },
     })
-    if (akunExisting && !bolehCobaPassword(d.email)) {
-      return NextResponse.json(fail(PESAN_PERCOBAAN_BANYAK), { status: 429 })
+    if (akunExisting) {
+      const batas = statusBatasPercobaan(d.email, ip)
+      if (batas === 'email') return NextResponse.json(fail(PESAN_PERCOBAAN_BANYAK), { status: 429 })
+      if (batas === 'ip') return NextResponse.json(fail(PESAN_PERCOBAAN_BANYAK_IP), { status: 429 })
     }
     const hasil = await tentukanAkunDaftar(akunExisting, d.password, (plain, hash) =>
       bcrypt.compare(plain, hash),
     )
     if (hasil.status === 'password-kosong') {
+      catatPasswordGagal(d.email, ip)
       return NextResponse.json(
         fail('Data tidak valid', { email: [PESAN_AKUN_TERDAFTAR] }),
         { status: 422 },
       )
     }
     if (hasil.status === 'password-salah') {
-      catatPasswordGagal(d.email)
+      catatPasswordGagal(d.email, ip)
       return NextResponse.json(
         fail('Data tidak valid', { password: [PESAN_PASSWORD_SALAH] }),
         { status: 422 },
@@ -107,7 +113,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
       newSession = await signToken({
         userId: hasil.akun.id,
         roleId: hasil.akun.roleId,
-        email: d.email,
+        email: hasil.akun.email,
         nama: hasil.akun.nama,
       })
     } else {

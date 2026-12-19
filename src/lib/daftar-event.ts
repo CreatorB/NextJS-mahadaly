@@ -1,5 +1,6 @@
 export interface AkunDaftar {
   id: number
+  email: string
   password: string
   isActive: boolean
   roleId: number
@@ -21,47 +22,17 @@ export const PESAN_PASSWORD_SALAH =
 export const PESAN_PERCOBAAN_BANYAK =
   'Terlalu banyak percobaan password untuk email ini. Tunggu 15 menit lagi atau ajukan reset password di /lupa-password.'
 
-const MAKS_PERCOBAAN = 5
+export const PESAN_PERCOBAAN_BANYAK_IP =
+  'Terlalu banyak percobaan pendaftaran dari jaringan ini. Tunggu 15 menit lalu coba lagi.'
+
+const MAKS_PERCOBAAN_EMAIL = 5
+const MAKS_PERCOBAAN_IP = 100
 const JEDA_MS = 15 * 60 * 1000
-const MAKS_EMAIL_DISIMPAN = 2000
+const MAKS_KUNCI_DISIMPAN = 2000
 
-const percobaanGagal = new Map<string, { jumlah: number; batas: number }>()
+const percobaanEmail = new Map<string, { jumlah: number; batas: number }>()
+const percobaanIp = new Map<string, { jumlah: number; batas: number }>()
 
-/**
- * Endpoint pendaftaran jadi tempat mencoba password akun yang sudah ada, jadi
- * jumlah percobaan dibatasi per email supaya tidak dipakai menebak password.
- */
-export function bolehCobaPassword(email: string): boolean {
-  const data = percobaanGagal.get(email)
-  if (!data) return true
-  if (Date.now() > data.batas) {
-    percobaanGagal.delete(email)
-    return true
-  }
-  return data.jumlah < MAKS_PERCOBAAN
-}
-
-export function catatPasswordGagal(email: string): void {
-  const sekarang = Date.now()
-  const data = percobaanGagal.get(email)
-  if (!data || sekarang > data.batas) {
-    if (percobaanGagal.size >= MAKS_EMAIL_DISIMPAN) {
-      for (const [k, v] of percobaanGagal) if (sekarang > v.batas) percobaanGagal.delete(k)
-    }
-    percobaanGagal.set(email, { jumlah: 1, batas: sekarang + JEDA_MS })
-    return
-  }
-  data.jumlah += 1
-}
-
-export function bersihkanPasswordGagal(email: string): void {
-  percobaanGagal.delete(email)
-}
-
-/**
- * Email yang sudah punya akun tidak otomatis ditolak: password yang diisi dicek,
- * kalau benar peserta langsung login + daftar event sekaligus.
- */
 export async function tentukanAkunDaftar(
   akun: AkunDaftar | null,
   password: string | undefined,
@@ -73,4 +44,49 @@ export async function tentukanAkunDaftar(
   const benar = await compare(password, akun.password)
   if (!benar) return { status: 'password-salah' }
   return { status: 'login', akun }
+}
+
+function MasihBoleh(map: Map<string, { jumlah: number; batas: number }>, kunci: string, maks: number): boolean {
+  const data = map.get(kunci)
+  if (!data) return true
+  if (Date.now() > data.batas) {
+    map.delete(kunci)
+    return true
+  }
+  return data.jumlah < maks
+}
+
+function Tambah(map: Map<string, { jumlah: number; batas: number }>, kunci: string): void {
+  const sekarang = Date.now()
+  const data = map.get(kunci)
+  if (!data || sekarang > data.batas) {
+    if (map.size >= MAKS_KUNCI_DISIMPAN) {
+      for (const [k, v] of map) {
+        if (sekarang > v.batas) map.delete(k)
+      }
+      while (map.size >= MAKS_KUNCI_DISIMPAN) {
+        const pertama = map.keys().next()
+        if (pertama.done) break
+        map.delete(pertama.value)
+      }
+    }
+    map.set(kunci, { jumlah: 1, batas: sekarang + JEDA_MS })
+    return
+  }
+  data.jumlah += 1
+}
+
+export function statusBatasPercobaan(email: string, ip: string | null): 'email' | 'ip' | null {
+  if (!MasihBoleh(percobaanEmail, email, MAKS_PERCOBAAN_EMAIL)) return 'email'
+  if (ip && !MasihBoleh(percobaanIp, ip, MAKS_PERCOBAAN_IP)) return 'ip'
+  return null
+}
+
+export function catatPasswordGagal(email: string, ip: string | null): void {
+  Tambah(percobaanEmail, email)
+  if (ip) Tambah(percobaanIp, ip)
+}
+
+export function bersihkanPasswordGagal(email: string): void {
+  percobaanEmail.delete(email)
 }

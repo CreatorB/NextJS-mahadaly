@@ -29,7 +29,6 @@ export function EventRegisterForm({ slug, token, isPaid, price, loggedIn }: Prop
         e.preventDefault()
         setBusy(true)
         setErrors({})
-        setEmailTaken(false)
         const fd = new FormData(e.currentTarget)
         if (token) fd.set('token', token)
         try {
@@ -38,7 +37,10 @@ export function EventRegisterForm({ slug, token, isPaid, price, loggedIn }: Prop
           if (!res.ok || !json.success) {
             if (json.errors) setErrors(json.errors)
             const emailErr = json.errors?.email?.[0] ?? ''
-            if (/sudah terdaftar/i.test(emailErr)) setEmailTaken(true)
+            const passwordErr = json.errors?.password?.[0] ?? ''
+            if (/sudah terdaftar/i.test(emailErr) || /password akun ini salah/i.test(passwordErr)) {
+              setEmailTaken(true)
+            }
             toast.error(json.message ?? 'Pendaftaran gagal')
             return
           }
@@ -68,19 +70,30 @@ export function EventRegisterForm({ slug, token, isPaid, price, loggedIn }: Prop
         {err('name')}
       </div>
       <div>
-        <input name="email" type="email" placeholder="Email *" defaultValue={loggedIn?.email} readOnly={!!loggedIn} className={input} />
+        <input
+          name="email"
+          type="email"
+          placeholder="Email *"
+          defaultValue={loggedIn?.email}
+          readOnly={!!loggedIn}
+          onChange={() => setEmailTaken(false)}
+          className={input}
+        />
         {err('email')}
         {emailTaken && (
           <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
             <p className="font-semibold">Email ini sudah terdaftar.</p>
             <p className="mt-1">
-              Akun ini bisa dari pendaftaran PSB/KIAS atau event sebelumnya. Silakan{' '}
-              <Link href={loginHref} className="font-semibold underline">login</Link> lalu daftar event. Kalau lupa
-              password,{' '}
+              Akun ini bisa dari pendaftaran PSB/KIAS atau event sebelumnya. Masukkan password akun Anda di
+              bawah, lalu daftar dan masuk sekaligus. Kalau lupa password,{' '}
               <Link href="/lupa-password" className="font-semibold underline">
                 ajukan reset password
               </Link>{' '}
-              (admin akan menghubungi via WhatsApp).
+              (admin akan menghubungi via WhatsApp), atau{' '}
+              <Link href={loginHref} className="font-semibold underline">
+                login dulu
+              </Link>
+              .
             </p>
           </div>
         )}
@@ -104,15 +117,23 @@ export function EventRegisterForm({ slug, token, isPaid, price, loggedIn }: Prop
       <input name="occupation" placeholder="Pekerjaan" className={input} />
       <textarea name="address" rows={2} placeholder="Alamat" className={input} />
       {!loggedIn && (
-        <div className="grid grid-cols-2 gap-2">
+        <div className={emailTaken ? '' : 'grid grid-cols-2 gap-2'}>
           <div>
-            <input name="password" type="password" autoComplete="new-password" placeholder="Password *" className={input} />
+            <input
+              name="password"
+              type="password"
+              autoComplete={emailTaken ? 'current-password' : 'new-password'}
+              placeholder={emailTaken ? 'Password akun Anda yang sudah ada *' : 'Password *'}
+              className={input}
+            />
             {err('password')}
           </div>
-          <div>
-            <input name="passwordConfirm" type="password" autoComplete="new-password" placeholder="Ulangi password *" className={input} />
-            {err('passwordConfirm')}
-          </div>
+          {!emailTaken && (
+            <div>
+              <input name="passwordConfirm" type="password" autoComplete="new-password" placeholder="Ulangi password *" className={input} />
+              {err('passwordConfirm')}
+            </div>
+          )}
         </div>
       )}
       {isPaid && (
@@ -123,7 +144,8 @@ export function EventRegisterForm({ slug, token, isPaid, price, loggedIn }: Prop
         </div>
       )}
       <button type="submit" disabled={busy} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-primary px-5 py-3 font-semibold text-white disabled:opacity-60">
-        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Daftar sekarang
+        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+        {emailTaken ? 'Daftar & masuk' : 'Daftar sekarang'}
       </button>
     </form>
   )

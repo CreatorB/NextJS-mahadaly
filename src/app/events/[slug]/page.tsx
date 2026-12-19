@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import prisma from '@/lib/prisma'
 import { toPlainText } from '@/lib/berita'
 import { APP_BASE_URL, SITE_NAME } from '@/lib/berita-seo'
-import { eventImages, eventImageUrl, isEventRegistrationOpen } from '@/lib/events'
+import { eventImages, eventImageUrl, eventVenue, isEventRegistrationOpen } from '@/lib/events'
 import { EventDetail } from '@/components/events/EventDetail'
 
 export const dynamic = 'force-dynamic'
@@ -39,6 +39,8 @@ export default async function EventPage({ params }: Props) {
   const gambar = eventImages(event.images)[0]
   const deskripsi = toPlainText(event.content).slice(0, 300)
   const url = `${APP_BASE_URL}/events/${event.slug}`
+  const regStart = event.registrationStart ?? new Date(event.startDate.getTime() - 30 * 86400000)
+  const venue = eventVenue(event.content)
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -54,18 +56,29 @@ export default async function EventPage({ params }: Props) {
     eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
     inLanguage: 'id-ID',
     ...(gambar ? { image: [`${APP_BASE_URL}${eventImageUrl(gambar)}`] } : {}),
-    location: {
-      '@type': 'Place',
-      name: SITE_NAME,
-      address: {
-        '@type': 'PostalAddress',
-        streetAddress: 'Kp. Tengah RT 001 RW 005 (Komplek Mahad Imam Syathiby)',
-        addressLocality: 'Cileungsi',
-        addressRegion: 'Jawa Barat',
-        postalCode: '16820',
-        addressCountry: 'ID',
-      },
-    },
+    location: venue
+      ? {
+          '@type': 'Place',
+          name: venue,
+          address: {
+            '@type': 'PostalAddress',
+            addressLocality: 'Cileungsi',
+            addressRegion: 'Jawa Barat',
+            addressCountry: 'ID',
+          },
+        }
+      : {
+          '@type': 'Place',
+          name: SITE_NAME,
+          address: {
+            '@type': 'PostalAddress',
+            streetAddress: 'Kp. Tengah RT 001 RW 005 (Komplek Mahad Imam Syathiby)',
+            addressLocality: 'Cileungsi',
+            addressRegion: 'Jawa Barat',
+            postalCode: '16820',
+            addressCountry: 'ID',
+          },
+        },
     organizer: {
       '@type': 'Organization',
       name: SITE_NAME,
@@ -76,8 +89,12 @@ export default async function EventPage({ params }: Props) {
       url,
       price: event.isPaid ? event.price : 0,
       priceCurrency: 'IDR',
-      availability: open ? 'https://schema.org/InStock' : 'https://schema.org/SoldOut',
-      validFrom: (event.registrationStart ?? new Date(event.startDate.getTime() - 30 * 86400000)).toISOString(),
+      availability: open
+        ? 'https://schema.org/InStock'
+        : new Date() < regStart
+          ? 'https://schema.org/PreOrder'
+          : 'https://schema.org/SoldOut',
+      validFrom: regStart.toISOString(),
     },
   }
 

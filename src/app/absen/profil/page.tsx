@@ -4,7 +4,7 @@ import { ambilPegawaiDariUserId } from '@/lib/pegawai'
 import { ProfilClient } from './ProfilClient'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Profil Saya — Ma\'had Aly' }
+export const metadata = { title: 'Profil Saya', robots: { index: false, follow: false } }
 
 export default async function ProfilPage() {
   const session = await getSession()

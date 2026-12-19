@@ -72,18 +72,36 @@ export async function listManagedUsers(filter: ManagedUserFilter = {}): Promise<
     else if (filter.type === 'kias') where.kiasSantriId = { not: null }
   }
 
-  const users = await prisma.user.findMany({
-    where,
-    include: {
-      role: { select: { namaRole: true } },
-      eventRegistrations: { include: { event: { select: { title: true, slug: true } } } },
-      resetTokens: { orderBy: { createdAt: 'desc' }, take: 5 },
+  const include = {
+    role: { select: { namaRole: true } },
+    eventRegistrations: { include: { event: { select: { title: true, slug: true } } } },
+    resetTokens: { orderBy: { createdAt: 'desc' as const }, take: 5 },
+  }
+
+  const now = Date.now()
+  const pendingWhere = {
+    resetTokens: {
+      some: { type: RESET_REQUEST_TYPE, usedAt: null, expiresAt: { gt: new Date(now) } },
     },
+  }
+
+  const usersTerbaru = await prisma.user.findMany({
+    where,
+    include,
     orderBy: { createdAt: 'desc' },
     take: 200,
   })
 
-  const now = Date.now()
+  const usersPending = await prisma.user.findMany({
+    where: { AND: [where, pendingWhere] },
+    include,
+    orderBy: { createdAt: 'desc' },
+  })
+
+  const gabungan = new Map<number, (typeof usersTerbaru)[number]>()
+  for (const u of [...usersPending, ...usersTerbaru]) gabungan.set(u.id, u)
+  const users = [...gabungan.values()]
+
   return users.map((u) => {
     const request = u.resetTokens.find((t) => t.type === RESET_REQUEST_TYPE && !t.usedAt && t.expiresAt.getTime() > now) ?? null
     const link = u.resetTokens.find((t) => t.type === RESET_LINK_TYPE && !t.usedAt && t.expiresAt.getTime() > now) ?? null

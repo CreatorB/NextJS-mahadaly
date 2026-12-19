@@ -15,6 +15,12 @@ import prisma from '@/lib/prisma'
 export const RESET_REQUEST_TYPE = 'request'
 export const RESET_LINK_TYPE = 'reset'
 
+/**
+ * Password default saat admin menyetujui permintaan reset password.
+ * Peserta advised langsung mengganti passwordnya setelah login.
+ */
+export const PASSWORD_DEFAULT_RESET = 'bismillah'
+
 /** Masa berlaku link reset password (jam). */
 export const RESET_LINK_TTL_HOURS = 24
 /** Masa berlaku permintaan reset yang menunggu admin (hari). */

@@ -54,7 +54,9 @@ export function EventUsersClient({ initialRows }: { initialRows: Row[] }) {
   const [type, setType] = useState('all')
   const [loading, setLoading] = useState(false)
   const [busyId, setBusyId] = useState<number | null>(null)
+  const [busyBulk, setBusyBulk] = useState(false)
   const [result, setResult] = useState<{ user: Row; kind: 'password' | 'link'; value: string } | null>(null)
+  const [bulkResult, setBulkResult] = useState<{ password: string; pengguna: { nama: string; email: string }[] } | null>(null)
 
   const load = useCallback(async (params: { q?: string; type?: string }) => {
     setLoading(true)
@@ -123,6 +125,26 @@ export function EventUsersClient({ initialRows }: { initialRows: Row[] }) {
       setResult({ user, kind: 'link', value: d.link ?? '' }),
     )
 
+  const setPasswordDefault = (user: Row) =>
+    run(user, { action: 'resolve-request', token: user.requestToken }, (d) =>
+      setResult({ user, kind: 'password', value: d.password ?? '' }),
+    )
+
+  const bulkReset = async () => {
+    setBusyBulk(true)
+    try {
+      const json = await post({ action: 'bulk-reset' })
+      const data = json.data as { password: string; pengguna: { nama: string; email: string }[] }
+      setBulkResult({ password: data.password, pengguna: data.pengguna ?? [] })
+      toast.success(json.message ?? 'Selesai')
+      await load({ q, type })
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Gagal')
+    } finally {
+      setBusyBulk(false)
+    }
+  }
+
   return (
     <div className="space-y-4">
       {/* Permintaan reset password dari pengguna */}
@@ -131,7 +153,20 @@ export function EventUsersClient({ initialRows }: { initialRows: Row[] }) {
           <h2 className="flex items-center gap-2 text-sm font-semibold text-amber-900">
             <ShieldAlert className="h-4 w-4" /> Permintaan reset password ({requests.length})
           </h2>
-          <ul className="mt-3 space-y-2">
+          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg bg-white px-3 py-2">
+            <button
+              type="button"
+              disabled={busyBulk}
+              onClick={bulkReset}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-brand-primary px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+            >
+              <KeyRound className="h-3.5 w-3.5" /> Set password default semua ({requests.length})
+            </button>
+            <span className="text-xs text-gray-500">
+              Semua permintaan di atas langsung dapat password yang sama, lalu permintaan ditandai selesai.
+            </span>
+          </div>
+          <ul className="mt-2 space-y-2">
             {requests.map((r) => (
               <li key={`req-${r.id}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white px-3 py-2 text-sm">
                 <span>
@@ -152,12 +187,10 @@ export function EventUsersClient({ initialRows }: { initialRows: Row[] }) {
                   <button
                     type="button"
                     disabled={busyId === r.id}
-                    onClick={() =>
-                      run(r, { action: 'resolve-request', token: r.requestToken }, () => toast.success('Permintaan ditandai selesai'))
-                    }
-                    className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium hover:bg-gray-50 disabled:opacity-50"
+                    onClick={() => setPasswordDefault(r)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium hover:bg-gray-50 disabled:opacity-50"
                   >
-                    Tandai selesai
+                    <KeyRound className="h-3.5 w-3.5" /> Set password default
                   </button>
                 </span>
               </li>
@@ -293,6 +326,49 @@ export function EventUsersClient({ initialRows }: { initialRows: Row[] }) {
           </tbody>
         </table>
       </div>
+
+      {/* Modal hasil bulk reset */}
+      {bulkResult && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setBulkResult(null)}>
+          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h3 className="text-lg font-bold text-gray-800">Password default untuk semua permintaan</h3>
+                <p className="text-sm text-gray-500">{bulkResult.pengguna.length} akun</p>
+              </div>
+              <button type="button" onClick={() => setBulkResult(null)} className="p-1 text-gray-400 hover:text-gray-700">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="mt-4 rounded-xl bg-gray-50 p-4">
+              <p className="text-sm text-gray-600">
+                Sampaikan password ini ke semua peserta di bawah (via WhatsApp). Mereka bisa langsung login lalu
+                mengganti passwordnya sendiri.
+              </p>
+              <p className="mt-3 font-mono text-2xl font-bold tracking-wider text-gray-900">{bulkResult.password}</p>
+              <ul className="mt-3 max-h-40 space-y-1 overflow-y-auto text-xs text-gray-600">
+                {bulkResult.pengguna.map((p) => (
+                  <li key={p.email}>
+                    {p.nama} · {p.email}
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="mt-4 flex justify-end gap-2">
+              <CopyButton text={bulkResult.password} label="Salin password" />
+              <button
+                type="button"
+                onClick={() => setBulkResult(null)}
+                className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium hover:bg-gray-50"
+              >
+                Tutup
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Modal hasil */}
       {result && (

@@ -68,16 +68,17 @@ export default async function ProgramPage({ params, searchParams }: Params & {
     redirect('/program/kias')
   }
 
+  const appBase = process.env.NEXT_PUBLIC_APP_URL ?? 'https://mahadaly.syathiby.id'
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Course',
     name: program.nama,
     description: program.ringkasan ?? DESKRIPSI[slug] ?? '',
-    url: `/program/${slug}`,
+    url: `${appBase}/program/${slug}`,
     provider: {
       '@type': 'EducationalOrganization',
       name: "Ma'had Aly Al-Imam Asy-Syathiby",
-      url: process.env.NEXT_PUBLIC_APP_URL ?? 'https://mahadaly.syathiby.id',
+      url: appBase,
     },
     ...(program.jenjang ? { educationalCredentialAwarded: program.jenjang } : {}),
   }

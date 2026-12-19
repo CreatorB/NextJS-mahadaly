@@ -10,7 +10,7 @@ import { validateRegistrationLink } from '@/lib/registration-link'
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
-  title: "Formulir Pendaftaran — Ma'had Aly Syathiby",
+  title: 'Formulir Pendaftaran',
   robots: { index: false, follow: false },
 }
 

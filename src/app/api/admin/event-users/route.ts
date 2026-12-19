@@ -9,6 +9,8 @@ import {
   consumeToken,
   generateTempPassword,
   issueResetLink,
+  PASSWORD_DEFAULT_RESET,
+  RESET_REQUEST_TYPE,
   resetLink as buildResetLink,
   setUserPassword,
 } from '@/lib/password-reset'
@@ -26,7 +28,8 @@ const actionSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('temp-password'), userId: z.coerce.number().int(), password: z.string().min(6).max(100).optional() }),
   z.object({ action: z.literal('issue-link'), userId: z.coerce.number().int() }),
   z.object({ action: z.literal('revoke-link'), token: z.string().min(8) }),
-  z.object({ action: z.literal('resolve-request'), token: z.string().min(8) }),
+  z.object({ action: z.literal('resolve-request'), token: z.string().min(8), password: z.string().min(6).max(100).optional() }),
+  z.object({ action: z.literal('bulk-reset'), password: z.string().min(6).max(100).optional() }),
   z.object({ action: z.literal('toggle-active'), userId: z.coerce.number().int() }),
 ])
 
@@ -52,11 +55,45 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) return Response.json(fail('Aksi tidak valid'), { status: 400 })
   const a = parsed.data
 
-  if (a.action === 'revoke-link' || a.action === 'resolve-request') {
+  if (a.action === 'revoke-link') {
     const token = await prisma.passwordResetToken.findUnique({ where: { token: a.token } })
     if (!token) return Response.json(fail('Data tidak ditemukan'), { status: 404 })
     await consumeToken(token.id)
-    return Response.json(ok(null, a.action === 'revoke-link' ? 'Link reset password dicabut' : 'Permintaan ditandai selesai'))
+    return Response.json(ok(null, 'Link reset password dicabut'))
+  }
+
+  if (a.action === 'resolve-request') {
+    const token = await prisma.passwordResetToken.findUnique({ where: { token: a.token } })
+    if (!token) return Response.json(fail('Data tidak ditemukan'), { status: 404 })
+    const password = a.password || PASSWORD_DEFAULT_RESET
+    await setUserPassword(token.userId, password)
+    await consumeToken(token.id)
+    return Response.json(
+      ok({ userId: token.userId, password }, `Permintaan diselesaikan, password sementara: ${password}`),
+    )
+  }
+
+  if (a.action === 'bulk-reset') {
+    const password = a.password || PASSWORD_DEFAULT_RESET
+    const pending = await prisma.passwordResetToken.findMany({
+      where: { type: RESET_REQUEST_TYPE, usedAt: null, expiresAt: { gt: new Date() } },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true, userId: true, user: { select: { nama: true, email: true } } },
+    })
+    for (const t of pending) {
+      await setUserPassword(t.userId, password)
+      await consumeToken(t.id)
+    }
+    return Response.json(
+      ok(
+        {
+          password,
+          jumlah: pending.length,
+          pengguna: pending.map((t) => ({ nama: t.user.nama, email: t.user.email })),
+        },
+        `${pending.length} password diset ke "${password}", permintaan ditandai selesai.`,
+      ),
+    )
   }
 
   const user = await prisma.user.findUnique({ where: { id: a.userId } })

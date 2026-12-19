@@ -28,6 +28,8 @@ export function eventImages(images: string | null | undefined): string[] {
     return []
   }
 }
+
+export { eventVenue } from '@/lib/event-teks'
 export const eventImageUrl = (name: string) => `/uploads/events/images/${encodeURIComponent(name)}`
 
 export async function eventQuota(e: { id: number; quotaIkhwan: number | null; quotaAkhwat: number | null }) {

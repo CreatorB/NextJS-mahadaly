@@ -4,7 +4,7 @@ import { Footer } from '@/components/layout/Footer'
 import { ResetPasswordForm } from './ResetPasswordForm'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Buat Password Baru — Ma\'had Aly Syathiby' }
+export const metadata = { title: 'Buat Password Baru', robots: { index: false, follow: false } }
 
 export default async function ResetPasswordPage({
   searchParams,

@@ -3,7 +3,7 @@ import { Navbar } from '@/components/layout/Navbar'
 import { Footer } from '@/components/layout/Footer'
 import { LupaPasswordForm } from './LupaPasswordForm'
 
-export const metadata = { title: 'Lupa Password — Ma\'had Aly Syathiby' }
+export const metadata = { title: 'Lupa Password', robots: { index: false, follow: false } }
 
 export default function LupaPasswordPage() {
   return (

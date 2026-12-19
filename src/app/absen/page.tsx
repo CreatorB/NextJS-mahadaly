@@ -8,7 +8,7 @@ import { AbsenClient, type BarisAbsensi, type JadwalView, type PengajuanView } f
 
 export const dynamic = 'force-dynamic'
 export const metadata = {
-  title: 'Absen Kerja — Ma\'had Aly',
+  title: 'Absen Kerja',
   robots: { index: false, follow: false },
 }
 

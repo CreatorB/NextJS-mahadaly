@@ -16,6 +16,7 @@ interface PlanCardProps {
   price: string
   priceUnit: string
   priceNote: string
+  priceNote2?: string
   status: 'Buka' | 'Tutup'
   features: string[]
   primary: { href: string; label: string }
@@ -84,6 +85,11 @@ function PlanCard(p: PlanCardProps) {
           <span className={`text-sm ${dark ? 'text-blue-200' : 'text-slate-500'}`}>/{p.priceUnit}</span>
         </p>
         <p className={`text-xs mt-2 ${dark ? 'text-blue-200' : 'text-slate-500'}`}>{p.priceNote}</p>
+        {p.priceNote2 && (
+          <p className={`text-xs mt-1 font-semibold ${dark ? 'text-white' : 'text-brand-primary'}`}>
+            {p.priceNote2}
+          </p>
+        )}
       </div>
 
       <ul className="space-y-3 mb-8 flex-1">
@@ -170,6 +176,7 @@ export async function ProgramPricingSection() {
               ...tag,
               biayaSemester: formatRupiah(hkiSemester),
             })}
+            priceNote2={konten['pricing.hki.catatanTahunan']}
             status={hkiStatus}
             features={fiturHki.map((f) => applyTag(f.judul, tag))}
             primary={{ href: '/program/hki', label: konten['pricing.hki.tombol1'] }}

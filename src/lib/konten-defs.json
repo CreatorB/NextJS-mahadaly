@@ -42,6 +42,7 @@
     { "key": "pricing.hki.labelHarga", "label": "Kartu HKI - Label harga", "tipe": "teks", "grup": "beranda", "nilai": "Biaya kuliah, bisa dicicil" },
     { "key": "pricing.hki.satuan", "label": "Kartu HKI - Satuan harga", "tipe": "teks", "grup": "beranda", "nilai": "bulan" },
     { "key": "pricing.hki.catatanHarga", "label": "Kartu HKI - Catatan harga", "tipe": "teks", "grup": "beranda", "nilai": "atau {biayaSemester} per semester" },
+    { "key": "pricing.hki.catatanTahunan", "label": "Kartu HKI - Catatan biaya tahunan", "tipe": "teks", "grup": "beranda", "nilai": "Biaya tahunan Rp 2.000.000" },
     { "key": "pricing.hki.tombol1", "label": "Kartu HKI - Tombol utama", "tipe": "teks", "grup": "beranda", "nilai": "Lihat Program HKI" },
     { "key": "pricing.hki.tombol2", "label": "Kartu HKI - Tombol kedua", "tipe": "teks", "grup": "beranda", "nilai": "Daftar sekarang" },
     { "key": "pricing.kias.badge", "label": "Kartu KIAS - Badge", "tipe": "teks", "grup": "beranda", "nilai": "Kursus Bertahap" },
@@ -105,6 +106,8 @@
     { "key": "jadwal.biayaPangkal", "label": "Biaya - Uang Pangkal", "tipe": "teks", "grup": "hki", "nilai": "Uang Pangkal" },
     { "key": "jadwal.biayaSemester", "label": "Biaya - Biaya Kuliah/Semester", "tipe": "teks", "grup": "hki", "nilai": "Biaya Kuliah/Semester" },
     { "key": "jadwal.biayaCicilan", "label": "Biaya - Cicilan/Bulan", "tipe": "teks", "grup": "hki", "nilai": "Cicilan/Bulan" },
+    { "key": "jadwal.biayaTahunan", "label": "Biaya - Biaya Tahunan", "tipe": "teks", "grup": "hki", "nilai": "Biaya Tahunan" },
+    { "key": "jadwal.nominalTahunan", "label": "Biaya - Nominal Biaya Tahunan", "tipe": "teks", "grup": "hki", "nilai": "Rp 2.000.000" },
     { "key": "jadwal.catatanBiaya", "label": "Biaya - Catatan cicilan", "tipe": "teks", "grup": "hki", "nilai": "*Biaya kuliah bisa dicicil Rp {biayaCicilan}/bulan" },
     { "key": "jadwal.cta", "label": "Jadwal - Tombol daftar", "tipe": "teks", "grup": "hki", "nilai": "Daftar Sekarang" },
 

@@ -70,6 +70,10 @@ export async function JadwalPsbSection({ showCta = true }: { showCta?: boolean }
         ? `Rp ${Number(info.biayaCicilanBulanan).toLocaleString('id-ID')}`
         : 'Rp 500.000',
     },
+    {
+      item: applyTag(konten['jadwal.biayaTahunan'], tag),
+      nominal: konten['jadwal.nominalTahunan'],
+    },
   ]
 
   const cicilan = info?.biayaCicilanBulanan ?? 500000

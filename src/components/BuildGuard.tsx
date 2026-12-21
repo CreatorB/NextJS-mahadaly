@@ -38,5 +38,5 @@ export function BuildGuard({ buildId }: { buildId: string }) {
     }
   }, [buildId])
 
-  return null
+  return <span hidden data-build-id={buildId} />
 }

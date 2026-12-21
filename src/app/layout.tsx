@@ -3,6 +3,8 @@ import { Geist, Amiri } from 'next/font/google'
 import { Toaster } from 'sonner'
 import { StagingCookieScript } from '@/components/StagingCookieScript'
 import { GoogleAnalytics } from '@/components/GoogleAnalytics'
+import { BuildGuard } from '@/components/BuildGuard'
+import { getBuildId } from '@/lib/build-id'
 import './globals.css'
 
 const geist = Geist({ subsets: ['latin'], variable: '--font-geist-sans' })
@@ -80,6 +82,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="id" className={`${geist.variable} ${amiri.variable} h-full scroll-smooth`}>
       <body className="min-h-full flex flex-col antialiased">
         {isStaging && <StagingCookieScript />}
+        <BuildGuard buildId={getBuildId()} />
         {children}
         <Toaster richColors position="top-center" />
         <GoogleAnalytics />

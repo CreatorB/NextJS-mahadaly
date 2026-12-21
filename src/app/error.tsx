@@ -21,6 +21,22 @@ export default function HalamanError({
 }) {
   useEffect(() => {
     console.error('[halaman-error]', error)
+    if (!/Failed to find Server Action|Loading chunk|ChunkLoadError|dynamic server usage/i.test(error.message)) {
+      return
+    }
+    let sudahReload = ''
+    try {
+      sudahReload = sessionStorage.getItem('mahadaly-reload-basi') ?? ''
+    } catch {
+      return
+    }
+    if (sudahReload === error.digest || sudahReload === 'reload') return
+    try {
+      sessionStorage.setItem('mahadaly-reload-basi', error.digest ?? 'reload')
+    } catch {
+      return
+    }
+    window.location.reload()
   }, [error])
 
   return (
@@ -34,10 +50,24 @@ export default function HalamanError({
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
             type="button"
-            onClick={() => reset()}
+            onClick={() => {
+              try {
+                sessionStorage.removeItem('mahadaly-reload-basi')
+              } catch {
+                return
+              }
+              window.location.reload()
+            }}
             className="inline-flex items-center gap-2 rounded-lg bg-brand-primary px-4 py-2 text-sm font-medium text-white transition hover:opacity-90"
           >
-            <RotateCcw className="h-4 w-4" /> Coba lagi
+            <RotateCcw className="h-4 w-4" /> Muat ulang
+          </button>
+          <button
+            type="button"
+            onClick={() => reset()}
+            className="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
+          >
+            Coba lagi bagian ini
           </button>
           <Link
             href="/"

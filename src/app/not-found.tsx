@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
-import { Home, Search } from 'lucide-react'
+import { CalendarDays, Home, Search } from 'lucide-react'
+import { ReloadButton } from '@/components/ReloadButton'
 
 export const metadata: Metadata = {
   title: 'Halaman Tidak Ditemukan',
@@ -18,7 +19,8 @@ export default function HalamanTidakDitemukan() {
         <Search className="mx-auto h-10 w-10 text-brand-primary" />
         <h1 className="mt-4 text-2xl font-bold text-brand-primary">Halaman tidak ditemukan</h1>
         <p className="mt-2 text-sm text-gray-600">
-          Alamat yang kamu buka tidak ada atau sudah dipindahkan. Coba kembali ke beranda.
+          Alamat yang kamu buka tidak ada atau sudah dipindahkan. Halaman ini mungkin sudah
+          diperbarui - muat ulang dulu, atau langsung ke daftar event.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <Link
@@ -27,6 +29,13 @@ export default function HalamanTidakDitemukan() {
           >
             <Home className="h-4 w-4" /> Kembali ke beranda
           </Link>
+          <Link
+            href="/events"
+            className="inline-flex items-center gap-2 rounded-lg bg-brand-primary px-4 py-2 text-sm font-medium text-white transition hover:opacity-90"
+          >
+            <CalendarDays className="h-4 w-4" /> Daftar Event
+          </Link>
+          <ReloadButton />
           <Link
             href="/berita"
             className="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50"

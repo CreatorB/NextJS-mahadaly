@@ -20,6 +20,22 @@ const ALLOWED_ORIGINS = [
 
 const CROSS_CARDS_PATH = "/api/cross-cards";
 
+const LEGACY_EVENT: { pola: RegExp; tujuan: (slug: string) => string }[] = [
+  { pola: /^\/events\/([^/]+)\/daftar\/?$/, tujuan: (slug) => `/events/${slug}` },
+  { pola: /^\/event\/([^/]+)\/?$/, tujuan: (slug) => `/events/${slug}` },
+  { pola: /^\/events\/([^/]+)\/pendaftaran\/?$/, tujuan: (slug) => `/events/${slug}` },
+];
+
+function legacyEventRedirect(pathname: string, origin: string): NextResponse | null {
+  for (const aturan of LEGACY_EVENT) {
+    const cocok = pathname.match(aturan.pola);
+    if (cocok) {
+      return NextResponse.redirect(new URL(aturan.tujuan(cocok[1]), origin), 308);
+    }
+  }
+  return null;
+}
+
 function isCrossCardsRequest(pathname: string): boolean {
   return pathname === CROSS_CARDS_PATH || pathname.startsWith(`${CROSS_CARDS_PATH}/`);
 }
@@ -68,6 +84,9 @@ function checkStagingKey(req: NextRequest): NextResponse | null {
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  const legacy = legacyEventRedirect(pathname, request.nextUrl.origin);
+  if (legacy) return legacy;
 
   if (isCrossCardsRequest(pathname)) {
     if (request.method === "OPTIONS") {
@@ -119,5 +138,8 @@ export const config = {
     "/admin/:path*",
     "/login",
     "/api/cross-cards/:path*",
+    "/events/:slug/daftar",
+    "/events/:slug/pendaftaran",
+    "/event/:slug",
   ],
 };

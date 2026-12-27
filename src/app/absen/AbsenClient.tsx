@@ -48,6 +48,7 @@ export interface NotifikasiView {
   id: number
   title: string
   message: string
+  type: string
 }
 
 interface Props {
@@ -90,6 +91,17 @@ const STATUS_PENGAJUAN_LABEL: Record<string, string> = {
 
 /** Status yang menandai hari ini sudah diizinkan (tidak bisa absen / ajukan lagi). */
 const STATUS_TERTUTUP = ['izin', 'sakit', 'cuti']
+
+const TIPE_HASIL_PENGAJUAN = 'hasil_pengajuan_pegawai'
+
+function warnaNotifikasi(n: NotifikasiView): string {
+  if (n.type !== TIPE_HASIL_PENGAJUAN) {
+    return 'border-gray-100 bg-white text-gray-800'
+  }
+  return n.title.toLowerCase().includes('ditolak')
+    ? 'border-rose-100 bg-rose-50 text-rose-900'
+    : 'border-emerald-100 bg-emerald-50 text-emerald-900'
+}
 
 function jamWib(iso: string | null): string {
   if (!iso) return '-'
@@ -135,6 +147,7 @@ export function AbsenClient({
   const statusRef = useRef<Record<number, string>>(
     Object.fromEntries(pengajuan.map((p) => [p.id, p.status])),
   )
+  const sedangMemuat = useRef(false)
 
   if (propPengajuan !== pengajuan) {
     setPropPengajuan(pengajuan)
@@ -155,6 +168,9 @@ export function AbsenClient({
     : 'bg-amber-500 text-amber-950 hover:bg-amber-400'
 
   const muatStatusPengajuan = useCallback(async () => {
+    if (sedangMemuat.current) return
+    if (document.visibilityState === 'hidden') return
+    sedangMemuat.current = true
     try {
       const res = await fetch('/api/absen/pengajuan', { cache: 'no-store' })
       const json = await res.json().catch(() => null)
@@ -193,6 +209,8 @@ export function AbsenClient({
       }
     } catch {
       return
+    } finally {
+      sedangMemuat.current = false
     }
   }, [router])
 
@@ -209,8 +227,14 @@ export function AbsenClient({
   }, [muatStatusPengajuan])
 
   const tandaiDibaca = async () => {
+    const ids = notifikasi.map((n) => n.id)
+    if (ids.length === 0) return
     try {
-      const res = await fetch('/api/admin/notifikasi', { method: 'POST' })
+      const res = await fetch('/api/admin/notifikasi', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids }),
+      })
       const json = await res.json().catch(() => null)
       if (!res.ok || !json?.success) {
         toast.error(json?.message ?? 'Notifikasi tidak bisa ditandai dibaca.')
@@ -344,6 +368,8 @@ export function AbsenClient({
         return
       }
       toast.success(data.message ?? 'Pengajuan dibatalkan.')
+      statusRef.current[id] = 'dibatalkan'
+      setDaftarPengajuan((d) => d.map((p) => (p.id === id ? { ...p, status: 'dibatalkan' } : p)))
       router.refresh()
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Terjadi kesalahan jaringan.')
@@ -364,25 +390,18 @@ export function AbsenClient({
 
       {notifikasi.length > 0 && (
         <div className="space-y-2">
-          {notifikasi.map((n) => {
-            const ditolak = n.title.toLowerCase().includes('ditolak')
-            return (
-              <div
-                key={n.id}
-                className={`flex items-start gap-3 rounded-2xl border p-4 shadow-sm ${
-                  ditolak
-                    ? 'border-rose-100 bg-rose-50 text-rose-900'
-                    : 'border-emerald-100 bg-emerald-50 text-emerald-900'
-                }`}
-              >
-                <Bell className="mt-0.5 h-5 w-5 shrink-0" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold">{n.title}</p>
-                  <p className="text-sm">{n.message}</p>
-                </div>
+          {notifikasi.map((n) => (
+            <div
+              key={n.id}
+              className={`flex items-start gap-3 rounded-2xl border p-4 shadow-sm ${warnaNotifikasi(n)}`}
+            >
+              <Bell className="mt-0.5 h-5 w-5 shrink-0" />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold">{n.title}</p>
+                <p className="text-sm">{n.message}</p>
               </div>
-            )
-          })}
+            </div>
+          ))}
           <button
             type="button"
             onClick={() => void tandaiDibaca()}

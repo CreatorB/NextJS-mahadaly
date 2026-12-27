@@ -281,7 +281,7 @@ export function AbsenClient({
       const res = await fetch(`/api/admin/pengajuan/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ aksi, alasan: alasanTolak }),
+        body: JSON.stringify({ aksi, alasan: aksi === 'tolak' ? alasanTolak.trim() : '' }),
       })
       const json = await res.json()
       if (!res.ok || !json.success) {

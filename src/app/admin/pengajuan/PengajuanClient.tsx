@@ -1,5 +1,5 @@
 'use client'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Loader2, RefreshCw, MessageCircle, Inbox, TriangleAlert } from 'lucide-react'
 import { nomorWa } from '@/lib/phone'
@@ -27,20 +27,24 @@ function periode(p: PengajuanAdmin): string {
     : `${p.tanggalMulai} s.d. ${p.tanggalSelesai}`
 }
 
-export function PengajuanClient() {
+export function PengajuanClient({ totalPendingAwal }: { totalPendingAwal: number }) {
   const [daftar, setDaftar] = useState<PengajuanAdmin[]>([])
-  const [totalPending, setTotalPending] = useState<number | null>(null)
+  const [totalPending, setTotalPending] = useState(totalPendingAwal)
   const [error, setError] = useState<string | null>(null)
   const [memuat, setMemuat] = useState(false)
+  const [siapDimuat, setSiapDimuat] = useState(false)
   const [loading, setLoading] = useState(false)
   const [tolakId, setTolakId] = useState<number | null>(null)
   const [alasan, setAlasan] = useState('')
+  const seqRef = useRef(0)
 
   const muat = useCallback(async () => {
+    const seq = ++seqRef.current
     setMemuat(true)
     try {
       const res = await fetch('/api/admin/pengajuan?status=menunggu', { cache: 'no-store' })
       const json = await res.json().catch(() => null)
+      if (seq !== seqRef.current) return
       if (!res.ok || !json?.success) {
         setError(
           json?.message ??
@@ -52,9 +56,11 @@ export function PengajuanClient() {
       setDaftar(Array.isArray(json.data?.pengajuan) ? json.data.pengajuan : [])
       setTotalPending(Number(json.data?.totalPending ?? 0))
     } catch {
+      if (seq !== seqRef.current) return
       setError('Gagal memuat pengajuan. Periksa koneksi lalu tekan Muat ulang.')
     } finally {
-      setMemuat(false)
+      if (seq === seqRef.current) setMemuat(false)
+      setSiapDimuat(true)
     }
   }, [])
 
@@ -77,7 +83,7 @@ export function PengajuanClient() {
       const res = await fetch(`/api/admin/pengajuan/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ aksi, alasan: alasan.trim() }),
+        body: JSON.stringify({ aksi, alasan: aksi === 'tolak' ? alasan.trim() : '' }),
       })
       const json = await res.json().catch(() => null)
       if (!res.ok || !json?.success) {
@@ -85,6 +91,9 @@ export function PengajuanClient() {
         return
       }
       toast.success(json.message ?? 'Pengajuan diproses.')
+      if (json.data?.notifikasiTerkirim === false) {
+        toast.warning('Pengajuan diproses, tapi notifikasi ke pegawai gagal terkirim.')
+      }
       setTolakId(null)
       setAlasan('')
       await muat()
@@ -99,9 +108,11 @@ export function PengajuanClient() {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-gray-600">
-          {totalPending === null
-            ? 'Memuat antrean pengajuan…'
-            : `${totalPending} pengajuan menunggu persetujuan.`}
+          {error
+            ? 'Antrean pengajuan gagal dimuat.'
+            : siapDimuat
+              ? `${totalPending} pengajuan menunggu persetujuan.`
+              : 'Memuat antrean pengajuan…'}
         </p>
         <button
           type="button"
@@ -124,7 +135,14 @@ export function PengajuanClient() {
         </div>
       )}
 
-      {!error && daftar.length === 0 && !loading && (
+      {!error && daftar.length === 0 && !siapDimuat && (
+        <div className="rounded-xl border border-gray-100 bg-white px-4 py-10 text-center">
+          <Loader2 className="mx-auto h-8 w-8 animate-spin text-gray-400" />
+          <p className="mt-2 text-sm text-gray-500">Memuat antrean pengajuan…</p>
+        </div>
+      )}
+
+      {!error && daftar.length === 0 && siapDimuat && (
         <div className="rounded-xl border border-gray-100 bg-white px-4 py-10 text-center">
           <Inbox className="mx-auto h-8 w-8 text-gray-300" />
           <p className="mt-2 text-sm text-gray-500">

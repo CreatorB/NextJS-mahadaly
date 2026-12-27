@@ -19,7 +19,7 @@ export default async function AdminPengajuanPage() {
         <div>
           <h1 className="text-2xl font-bold text-brand-primary">Pengajuan Izin / Sakit / Cuti</h1>
           <p className="text-sm text-gray-500">
-            {totalPending} pengajuan menunggu persetujuan admin.
+            Antrean persetujuan pengajuan dari pegawai.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -38,7 +38,7 @@ export default async function AdminPengajuanPage() {
         </div>
       </div>
 
-      <PengajuanClient />
+      <PengajuanClient totalPendingAwal={totalPending} />
     </div>
   )
 }

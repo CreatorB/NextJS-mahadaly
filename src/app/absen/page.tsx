@@ -40,7 +40,7 @@ export default async function AbsenPage() {
     prisma.pengajuan.findMany({
       where: { pegawaiId: pegawai.id },
       orderBy: { createdAt: 'desc' },
-      take: 30,
+      take: 60,
     }),
   ])
 
@@ -121,6 +121,7 @@ export default async function AbsenPage() {
         id: n.id,
         title: n.title,
         message: n.message,
+        type: n.type,
       }))}
       absenDaring={pegawai.absenDaring}
       jadwal={jadwalView}

@@ -178,7 +178,7 @@ export function AbsenClient({
           alasanVerifikasi: p.alasanVerifikasi,
         }),
       )
-      const berubah = daftar.some(
+      const berubah = daftar.find(
         (p) => statusRef.current[p.id] && statusRef.current[p.id] !== p.status,
       )
       daftar.forEach((p) => {
@@ -186,7 +186,9 @@ export function AbsenClient({
       })
       setDaftarPengajuan(daftar)
       if (berubah) {
-        toast.success('Status pengajuan Anda diperbarui.')
+        toast.success(
+          `Pengajuan Anda ${STATUS_PENGAJUAN_LABEL[berubah.status] ?? berubah.status}.`,
+        )
         router.refresh()
       }
     } catch {

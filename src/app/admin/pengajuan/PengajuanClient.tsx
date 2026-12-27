@@ -31,12 +31,13 @@ export function PengajuanClient() {
   const [daftar, setDaftar] = useState<PengajuanAdmin[]>([])
   const [totalPending, setTotalPending] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [memuat, setMemuat] = useState(false)
   const [loading, setLoading] = useState(false)
   const [tolakId, setTolakId] = useState<number | null>(null)
   const [alasan, setAlasan] = useState('')
 
   const muat = useCallback(async () => {
-    setLoading(true)
+    setMemuat(true)
     try {
       const res = await fetch('/api/admin/pengajuan?status=menunggu', { cache: 'no-store' })
       const json = await res.json().catch(() => null)
@@ -53,7 +54,7 @@ export function PengajuanClient() {
     } catch {
       setError('Gagal memuat pengajuan. Periksa koneksi lalu tekan Muat ulang.')
     } finally {
-      setLoading(false)
+      setMemuat(false)
     }
   }, [])
 
@@ -105,10 +106,10 @@ export function PengajuanClient() {
         <button
           type="button"
           onClick={() => void muat()}
-          disabled={loading}
+          disabled={memuat}
           className="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-60"
         >
-          {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+          {memuat ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
           Muat ulang
         </button>
       </div>

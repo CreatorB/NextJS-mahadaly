@@ -3,7 +3,11 @@ import prisma from '@/lib/prisma'
 import { requireAdminApi } from '@/lib/kias-admin'
 import { fail, ok } from '@/types/api'
 import { catatRiwayat } from '@/lib/riwayat'
-import { terapkanPengajuanDisetujui } from '@/lib/pengajuan'
+import { LABEL_JENIS, terapkanPengajuanDisetujui } from '@/lib/pengajuan'
+import {
+  TIPE_HASIL_PENGAJUAN_PEGAWAI,
+  kirimNotifikasiPegawai,
+} from '@/lib/notifikasi-pegawai'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -60,6 +64,16 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
         actorId: session.userId,
         actorNama: session.nama,
       })
+      await kirimNotifikasiPegawai({
+        pegawaiId: pengajuan.pegawaiId,
+        type: TIPE_HASIL_PENGAJUAN_PEGAWAI,
+        title: 'Pengajuan disetujui',
+        message: `Pengajuan ${LABEL_JENIS[pengajuan.jenis] ?? pengajuan.jenis} Anda tanggal ${pengajuan.tanggalMulai
+          .toISOString()
+          .slice(0, 10)} sudah disetujui admin. ${jumlah} catatan absensi dibuat otomatis.${
+          alasan ? ` Catatan admin: ${alasan}` : ''
+        }`,
+      })
       return Response.json(
         ok({ jumlahCatatan: jumlah }, `Pengajuan disetujui, ${jumlah} catatan absensi dibuat.`),
       )
@@ -88,6 +102,14 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
         keterangan: alasan,
         actorId: session.userId,
         actorNama: session.nama,
+      })
+      await kirimNotifikasiPegawai({
+        pegawaiId: pengajuan.pegawaiId,
+        type: TIPE_HASIL_PENGAJUAN_PEGAWAI,
+        title: 'Pengajuan ditolak',
+        message: `Pengajuan ${LABEL_JENIS[pengajuan.jenis] ?? pengajuan.jenis} Anda tanggal ${pengajuan.tanggalMulai
+          .toISOString()
+          .slice(0, 10)} ditolak admin. Alasan: ${alasan}`,
       })
       return Response.json(ok({ id: pengajuanId }, 'Pengajuan ditolak.'))
     }

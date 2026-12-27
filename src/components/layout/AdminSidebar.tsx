@@ -6,7 +6,7 @@ import {
   LayoutDashboard, Users, Settings, LogOut, Shield, BookOpen, Menu, X, MapPin, Link2,
   Newspaper, BookOpenText, ListChecks, SlidersHorizontal, CalendarDays, KeyRound, UserRound,
   ClipboardCheck, Briefcase, FileText, Type, HardDrive, ChevronDown, Search, UsersRound,
-  FolderTree, Tags, Camera, Download, Bell,
+  FolderTree, Tags, Camera, Download, Bell, Inbox,
   type LucideIcon,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -115,6 +115,7 @@ export function AdminSidebar({ nama, roleId }: Props) {
         icon: ClipboardCheck,
         items: [
           { href: '/admin/absen', label: 'Absen Kerja', icon: ClipboardCheck },
+          { href: '/admin/pengajuan', label: 'Pengajuan', icon: Inbox },
           { href: '/admin/pegawai', label: 'Pegawai', icon: Briefcase },
           { href: '/admin/pengaturan-absensi', label: 'Pengaturan Absen', icon: SlidersHorizontal },
           { href: '/admin/jadwal', label: 'Jadwal & Slot', icon: CalendarDays },

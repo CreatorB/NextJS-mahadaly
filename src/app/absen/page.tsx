@@ -97,6 +97,12 @@ export default async function AbsenPage() {
 
   const hariIniRow = rows.find((r) => r.tanggal.getTime() === hariIni.getTime())
 
+  const notifikasi = await prisma.notification.findMany({
+    where: { userId: session.userId, isRead: false },
+    orderBy: { createdAt: 'desc' },
+    take: 3,
+  })
+
   return (
     <AbsenClient
       nama={pegawai.nama}
@@ -111,6 +117,11 @@ export default async function AbsenPage() {
       hariIni={hariIniRow ? keBaris(hariIniRow) : null}
       riwayat={rows.map(keBaris)}
       pengajuan={daftarPengajuan.map(kePengajuan)}
+      notifikasi={notifikasi.map((n) => ({
+        id: n.id,
+        title: n.title,
+        message: n.message,
+      }))}
       absenDaring={pegawai.absenDaring}
       jadwal={jadwalView}
       libur={namaLibur}

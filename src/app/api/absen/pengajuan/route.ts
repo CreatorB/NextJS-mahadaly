@@ -10,6 +10,8 @@ import {
   rentangTanggal,
 } from '@/lib/pengajuan'
 import { tanggalHariIniWib } from '@/lib/absensi'
+import { kirimNotifikasiAdmin } from '@/lib/notifikasi-siswa'
+import { TIPE_PENGAJUAN_PEGAWAI } from '@/lib/notifikasi-pegawai'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -134,6 +136,14 @@ export async function POST(req: NextRequest) {
         buktiUrl: body.buktiUrl?.trim() || null,
         status: 'menunggu',
       },
+    })
+
+    await kirimNotifikasiAdmin({
+      type: TIPE_PENGAJUAN_PEGAWAI,
+      title: 'Pengajuan izin staf',
+      message: `${pegawai.nama} mengajukan ${LABEL_JENIS[jenis]} tanggal ${mulai
+        .toISOString()
+        .slice(0, 10)} s.d. ${selesai.toISOString().slice(0, 10)}. Keterangan: ${keterangan}`,
     })
 
     return Response.json(

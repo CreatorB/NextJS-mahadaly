@@ -3,7 +3,11 @@ import prisma from '@/lib/prisma'
 import { requireAdminApi } from '@/lib/kias-admin'
 import { fail, ok } from '@/types/api'
 import { catatRiwayat } from '@/lib/riwayat'
-import { terapkanPengajuanDisetujui } from '@/lib/pengajuan'
+import { LABEL_JENIS, terapkanPengajuanDisetujui } from '@/lib/pengajuan'
+import {
+  TIPE_HASIL_PENGAJUAN_PEGAWAI,
+  kirimNotifikasiPegawai,
+} from '@/lib/notifikasi-pegawai'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -40,8 +44,8 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
 
     if (aksi === 'setujui') {
       const jumlah = await terapkanPengajuanDisetujui(pengajuan)
-      await prisma.pengajuan.update({
-        where: { id: pengajuanId },
+      const upd = await prisma.pengajuan.updateMany({
+        where: { id: pengajuanId, status: 'menunggu' },
         data: {
           status: 'disetujui',
           reviewedAt: new Date(),
@@ -49,6 +53,9 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
           alasanVerifikasi: alasan || null,
         },
       })
+      if (upd.count === 0) {
+        return Response.json(fail('Pengajuan sudah diproses.'), { status: 400 })
+      }
       await catatRiwayat({
         aksi: 'setujui',
         entitas: 'pengajuan',
@@ -60,8 +67,21 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
         actorId: session.userId,
         actorNama: session.nama,
       })
+      const terkirim = await kirimNotifikasiPegawai({
+        pegawaiId: pengajuan.pegawaiId,
+        type: TIPE_HASIL_PENGAJUAN_PEGAWAI,
+        title: 'Pengajuan disetujui',
+        message: `Pengajuan ${LABEL_JENIS[pengajuan.jenis] ?? pengajuan.jenis} Anda tanggal ${pengajuan.tanggalMulai
+          .toISOString()
+          .slice(0, 10)} sudah disetujui admin. ${jumlah} catatan absensi dibuat otomatis.${
+          alasan ? ` Catatan admin: ${alasan}` : ''
+        }`,
+      })
       return Response.json(
-        ok({ jumlahCatatan: jumlah }, `Pengajuan disetujui, ${jumlah} catatan absensi dibuat.`),
+        ok(
+          { jumlahCatatan: jumlah, notifikasiTerkirim: terkirim },
+          `Pengajuan disetujui, ${jumlah} catatan absensi dibuat.`,
+        ),
       )
     }
 
@@ -69,8 +89,8 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
       if (!alasan) {
         return Response.json(fail('Tuliskan alasan penolakan.'), { status: 400 })
       }
-      await prisma.pengajuan.update({
-        where: { id: pengajuanId },
+      const upd = await prisma.pengajuan.updateMany({
+        where: { id: pengajuanId, status: 'menunggu' },
         data: {
           status: 'ditolak',
           reviewedAt: new Date(),
@@ -78,6 +98,9 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
           alasanVerifikasi: alasan,
         },
       })
+      if (upd.count === 0) {
+        return Response.json(fail('Pengajuan sudah diproses.'), { status: 400 })
+      }
       await catatRiwayat({
         aksi: 'tolak',
         entitas: 'pengajuan',
@@ -89,7 +112,17 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
         actorId: session.userId,
         actorNama: session.nama,
       })
-      return Response.json(ok({ id: pengajuanId }, 'Pengajuan ditolak.'))
+      const terkirim = await kirimNotifikasiPegawai({
+        pegawaiId: pengajuan.pegawaiId,
+        type: TIPE_HASIL_PENGAJUAN_PEGAWAI,
+        title: 'Pengajuan ditolak',
+        message: `Pengajuan ${LABEL_JENIS[pengajuan.jenis] ?? pengajuan.jenis} Anda tanggal ${pengajuan.tanggalMulai
+          .toISOString()
+          .slice(0, 10)} ditolak admin. Alasan: ${alasan}`,
+      })
+      return Response.json(
+        ok({ id: pengajuanId, notifikasiTerkirim: terkirim }, 'Pengajuan ditolak.'),
+      )
     }
 
     return Response.json(fail('Aksi tidak dikenal.'), { status: 400 })

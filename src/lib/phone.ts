@@ -52,3 +52,16 @@ export function seemsPhoneNumber(input: string): boolean {
   if (d.length < 9 || d.length > 15) return false
   return /^[+\d][\d\s().-]*$/.test(input.trim())
 }
+
+/**
+ * Nomor WhatsApp untuk tautan wa.me (tanpa "+", awalan 0 diganti 62).
+ */
+export function nomorWa(noHp: string | null | undefined): string | null {
+  if (!noHp) return null
+  const angka = noHp.replace(/\D/g, '')
+  if (!angka) return null
+  if (angka.startsWith('62')) return angka
+  if (angka.startsWith('0')) return `62${angka.slice(1)}`
+  if (angka.startsWith('8')) return `62${angka}`
+  return angka
+}

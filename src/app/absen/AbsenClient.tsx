@@ -1,8 +1,8 @@
 'use client'
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { MapPin, Wifi, Video, CheckCircle2, Clock, LogIn, LogOut, CalendarOff, Loader2, TriangleAlert } from 'lucide-react'
+import { MapPin, Wifi, Video, CheckCircle2, Clock, LogIn, LogOut, CalendarOff, Loader2, TriangleAlert, Bell } from 'lucide-react'
 import { LABEL_METODE } from '@/lib/metode-absensi'
 import { LABEL_LIBUR_SESI } from '@/lib/libur'
 import { tanggalStringWib } from '@/lib/wib'
@@ -44,6 +44,13 @@ export interface JadwalView {
   daring: boolean
 }
 
+export interface NotifikasiView {
+  id: number
+  title: string
+  message: string
+  type: string
+}
+
 interface Props {
   nama: string
   jabatan: string | null
@@ -51,6 +58,7 @@ interface Props {
   hariIni: BarisAbsensi | null
   riwayat: BarisAbsensi[]
   pengajuan: PengajuanView[]
+  notifikasi: NotifikasiView[]
   absenDaring: boolean
   jadwal: JadwalView[]
   libur: string | null
@@ -84,6 +92,17 @@ const STATUS_PENGAJUAN_LABEL: Record<string, string> = {
 /** Status yang menandai hari ini sudah diizinkan (tidak bisa absen / ajukan lagi). */
 const STATUS_TERTUTUP = ['izin', 'sakit', 'cuti']
 
+const TIPE_HASIL_PENGAJUAN = 'hasil_pengajuan_pegawai'
+
+function warnaNotifikasi(n: NotifikasiView): string {
+  if (n.type !== TIPE_HASIL_PENGAJUAN) {
+    return 'border-gray-100 bg-white text-gray-800'
+  }
+  return n.title.toLowerCase().includes('ditolak')
+    ? 'border-rose-100 bg-rose-50 text-rose-900'
+    : 'border-emerald-100 bg-emerald-50 text-emerald-900'
+}
+
 function jamWib(iso: string | null): string {
   if (!iso) return '-'
   return new Date(iso).toLocaleTimeString('id-ID', {
@@ -110,6 +129,7 @@ export function AbsenClient({
   hariIni,
   riwayat,
   pengajuan,
+  notifikasi,
   absenDaring,
   jadwal,
   libur,
@@ -122,6 +142,17 @@ export function AbsenClient({
   const [tanggalMulai, setTanggalMulai] = useState(tanggalStringWib())
   const [tanggalSelesai, setTanggalSelesai] = useState(tanggalStringWib())
   const [alasan, setAlasan] = useState('')
+  const [daftarPengajuan, setDaftarPengajuan] = useState<PengajuanView[]>(pengajuan)
+  const [propPengajuan, setPropPengajuan] = useState(pengajuan)
+  const statusRef = useRef<Record<number, string>>(
+    Object.fromEntries(pengajuan.map((p) => [p.id, p.status])),
+  )
+  const sedangMemuat = useRef(false)
+
+  if (propPengajuan !== pengajuan) {
+    setPropPengajuan(pengajuan)
+    setDaftarPengajuan(pengajuan)
+  }
 
   const sudahMasuk = Boolean(hariIni?.jamMasuk)
   const sudahPulang = Boolean(hariIni?.jamPulang)
@@ -135,6 +166,85 @@ export function AbsenClient({
   const warnaTombol = !sudahMasuk
     ? 'bg-emerald-600 text-emerald-950 hover:bg-emerald-500'
     : 'bg-amber-500 text-amber-950 hover:bg-amber-400'
+
+  const muatStatusPengajuan = useCallback(async () => {
+    if (sedangMemuat.current) return
+    if (document.visibilityState === 'hidden') return
+    sedangMemuat.current = true
+    try {
+      const res = await fetch('/api/absen/pengajuan', { cache: 'no-store' })
+      const json = await res.json().catch(() => null)
+      if (!res.ok || !json?.success) return
+      const daftar: PengajuanView[] = (json.data?.pengajuan ?? []).map(
+        (p: {
+          id: number
+          jenis: string
+          tanggalMulai: string
+          tanggalSelesai: string
+          keterangan: string
+          status: string
+          alasanVerifikasi: string | null
+        }) => ({
+          id: p.id,
+          jenis: p.jenis,
+          tanggalMulai: p.tanggalMulai,
+          tanggalSelesai: p.tanggalSelesai,
+          keterangan: p.keterangan,
+          status: p.status,
+          alasanVerifikasi: p.alasanVerifikasi,
+        }),
+      )
+      const berubah = daftar.find(
+        (p) => statusRef.current[p.id] && statusRef.current[p.id] !== p.status,
+      )
+      daftar.forEach((p) => {
+        statusRef.current[p.id] = p.status
+      })
+      setDaftarPengajuan(daftar)
+      if (berubah) {
+        toast.success(
+          `Pengajuan Anda ${STATUS_PENGAJUAN_LABEL[berubah.status] ?? berubah.status}.`,
+        )
+        router.refresh()
+      }
+    } catch {
+      return
+    } finally {
+      sedangMemuat.current = false
+    }
+  }, [router])
+
+  useEffect(() => {
+    const timer = setInterval(() => void muatStatusPengajuan(), 60000)
+    const saatTerlihat = () => {
+      if (document.visibilityState === 'visible') void muatStatusPengajuan()
+    }
+    document.addEventListener('visibilitychange', saatTerlihat)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', saatTerlihat)
+    }
+  }, [muatStatusPengajuan])
+
+  const tandaiDibaca = async () => {
+    const ids = notifikasi.map((n) => n.id)
+    if (ids.length === 0) return
+    try {
+      const res = await fetch('/api/admin/notifikasi', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids }),
+      })
+      const json = await res.json().catch(() => null)
+      if (!res.ok || !json?.success) {
+        toast.error(json?.message ?? 'Notifikasi tidak bisa ditandai dibaca.')
+        return
+      }
+      router.refresh()
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Terjadi kesalahan jaringan.')
+    }
+  }
 
   const ambilGps = (): Promise<{ lat: number; lon: number }> =>
     new Promise((resolve, reject) => {
@@ -258,6 +368,8 @@ export function AbsenClient({
         return
       }
       toast.success(data.message ?? 'Pengajuan dibatalkan.')
+      statusRef.current[id] = 'dibatalkan'
+      setDaftarPengajuan((d) => d.map((p) => (p.id === id ? { ...p, status: 'dibatalkan' } : p)))
       router.refresh()
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Terjadi kesalahan jaringan.')
@@ -275,6 +387,30 @@ export function AbsenClient({
           {jabatan ? ` · ${jabatan}` : ''}
         </p>
       </div>
+
+      {notifikasi.length > 0 && (
+        <div className="space-y-2">
+          {notifikasi.map((n) => (
+            <div
+              key={n.id}
+              className={`flex items-start gap-3 rounded-2xl border p-4 shadow-sm ${warnaNotifikasi(n)}`}
+            >
+              <Bell className="mt-0.5 h-5 w-5 shrink-0" />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold">{n.title}</p>
+                <p className="text-sm">{n.message}</p>
+              </div>
+            </div>
+          ))}
+          <button
+            type="button"
+            onClick={() => void tandaiDibaca()}
+            className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+          >
+            Tandai sudah dibaca
+          </button>
+        </div>
+      )}
 
       {/* Kartu status hari ini */}
       <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
@@ -614,9 +750,9 @@ export function AbsenClient({
           </div>
         )}
 
-        {pengajuan.length > 0 && (
+        {daftarPengajuan.length > 0 && (
           <ul className="divide-y divide-gray-100 rounded-xl border border-gray-100">
-            {pengajuan.map((p) => (
+            {daftarPengajuan.map((p) => (
               <li key={p.id} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
                 <div>
                   <p className="text-sm font-medium text-gray-900">

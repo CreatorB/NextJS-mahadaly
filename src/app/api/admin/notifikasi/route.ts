@@ -42,9 +42,14 @@ export async function POST(req: NextRequest) {
     const session = await verifyTokenFromRequest(req)
     if (!session) return Response.json(fail('Akses ditolak'), { status: 401 })
 
-    const body = (await req.json().catch(() => ({}))) as { id?: number }
+    const body = (await req.json().catch(() => ({}))) as { id?: number; ids?: number[] }
+    const ids = Array.isArray(body.ids)
+      ? body.ids.map((n) => Number(n)).filter((n) => Number.isFinite(n))
+      : []
+    const satu = body.id ? Number(body.id) : null
+    const filter = ids.length > 0 ? { id: { in: ids } } : satu ? { id: satu } : {}
     await prisma.notification.updateMany({
-      where: { userId: session.userId, isRead: false, ...(body.id ? { id: Number(body.id) } : {}) },
+      where: { userId: session.userId, isRead: false, ...filter },
       data: { isRead: true },
     })
     return Response.json(ok(null, 'Notifikasi ditandai dibaca.'))

@@ -36,6 +36,8 @@ export default async function AdminAbsenPage({
     select: { id: true, nama: true, jabatan: true },
   })
 
+  const totalPending = await prisma.pengajuan.count({ where: { status: 'menunggu' } })
+
   const sel = 'rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm'
 
   const exportUrl = (format: string) => {
@@ -187,6 +189,7 @@ export default async function AdminAbsenPage({
         termasukTanpaAbsen={termasukTanpaAbsen}
         daftarPegawai={daftarPegawai.map((p) => ({ id: p.id, nama: p.nama }))}
         tanggalDefault={tanggalStringWib()}
+        totalPendingAwal={totalPending}
       />
     </div>
   )

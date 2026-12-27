@@ -1,5 +1,6 @@
 'use client'
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import {
@@ -14,8 +15,10 @@ import {
   History,
   PlusCircle,
   MessageCircle,
+  TriangleAlert,
 } from 'lucide-react'
 import { LABEL_METODE } from '@/lib/metode-absensi'
+import { nomorWa } from '@/lib/phone'
 
 export interface BarisAbsensi {
   id: number | null
@@ -121,6 +124,7 @@ interface Props {
   termasukTanpaAbsen: boolean
   daftarPegawai: PegawaiPilih[]
   tanggalDefault: string
+  totalPendingAwal: number
 }
 
 type Tab = 'harian' | 'pegawai' | 'pengajuan' | 'bulanan' | 'riwayat'
@@ -134,17 +138,6 @@ function jamWib(iso: string | null): string {
   })
 }
 
-/** Nomor WhatsApp untuk tautan wa.me (tanpa "+", awalan 0 diganti 62). */
-export function nomorWa(noHp: string | null | undefined): string | null {
-  if (!noHp) return null
-  const angka = noHp.replace(/\D/g, '')
-  if (!angka) return null
-  if (angka.startsWith('62')) return angka
-  if (angka.startsWith('0')) return `62${angka.slice(1)}`
-  if (angka.startsWith('8')) return `62${angka}`
-  return angka
-}
-
 export function AbsenClient({
   baris,
   perPegawai,
@@ -152,6 +145,7 @@ export function AbsenClient({
   termasukTanpaAbsen,
   daftarPegawai,
   tanggalDefault,
+  totalPendingAwal,
 }: Props) {
   const router = useRouter()
   const [tab, setTab] = useState<Tab>('harian')
@@ -169,7 +163,8 @@ export function AbsenClient({
 
   // Pengajuan
   const [pengajuan, setPengajuan] = useState<PengajuanAdmin[]>([])
-  const [totalPending, setTotalPending] = useState(0)
+  const [totalPending, setTotalPending] = useState(totalPendingAwal)
+  const [pengajuanError, setPengajuanError] = useState<string | null>(null)
   const [alasanTolak, setAlasanTolak] = useState('')
 
   // Bulanan
@@ -254,15 +249,27 @@ export function AbsenClient({
   const muatPengajuan = useCallback(async () => {
     try {
       const res = await fetch('/api/admin/pengajuan?status=menunggu', { cache: 'no-store' })
-      const json = await res.json()
-      if (res.ok && json.success) {
-        setPengajuan(json.data.pengajuan ?? [])
-        setTotalPending(json.data.totalPending ?? 0)
+      const json = await res.json().catch(() => null)
+      if (!res.ok || !json?.success) {
+        setPengajuanError(
+          json?.message ?? `Pengajuan tidak bisa dimuat (kode ${res.status}). Muat ulang atau masuk lagi.`,
+        )
+        return
       }
+      setPengajuanError(null)
+      setPengajuan(json.data?.pengajuan ?? [])
+      setTotalPending(Number(json.data?.totalPending ?? 0))
     } catch {
-      toast.error('Gagal memuat pengajuan.')
+      setPengajuanError('Gagal memuat pengajuan. Periksa koneksi lalu tekan Muat ulang.')
     }
   }, [])
+
+  useEffect(() => {
+    const jalankan = async () => {
+      await muatPengajuan()
+    }
+    void jalankan()
+  }, [muatPengajuan])
 
   const prosesPengajuan = async (id: number, aksi: 'setujui' | 'tolak') => {
     if (aksi === 'tolak' && !alasanTolak.trim()) {
@@ -274,7 +281,7 @@ export function AbsenClient({
       const res = await fetch(`/api/admin/pengajuan/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ aksi, alasan: alasanTolak }),
+        body: JSON.stringify({ aksi, alasan: aksi === 'tolak' ? alasanTolak.trim() : '' }),
       })
       const json = await res.json()
       if (!res.ok || !json.success) {
@@ -720,13 +727,31 @@ export function AbsenClient({
             >
               Muat ulang
             </button>
+            <Link
+              href="/admin/pengajuan"
+              className="rounded-lg border border-brand-primary/40 bg-brand-surface px-4 py-2 text-sm font-medium text-brand-primary hover:bg-brand-primary/10"
+            >
+              Halaman pengajuan
+            </Link>
           </div>
 
-          {pengajuan.length === 0 ? (
+          {pengajuanError && (
+            <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
+              <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
+              <div>
+                <p className="font-semibold">Antrean pengajuan gagal dimuat.</p>
+                <p className="mt-1">{pengajuanError}</p>
+              </div>
+            </div>
+          )}
+
+          {!pengajuanError && pengajuan.length === 0 && (
             <p className="rounded-xl border border-gray-100 bg-white px-4 py-10 text-center text-sm text-gray-500">
               Tidak ada pengajuan yang menunggu persetujuan.
             </p>
-          ) : (
+          )}
+
+          {pengajuan.length > 0 && (
             <div className="overflow-x-auto rounded-xl border border-gray-100 bg-white shadow-sm">
               <table className="w-full text-sm">
                 <thead className="border-b border-gray-200 bg-brand-surface">
